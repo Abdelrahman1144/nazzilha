@@ -21,6 +21,13 @@
 
 ![Overview](docs/overview.png)
 
+## What's new in 1.5 · الجديد في 1.5
+
+- **Bigger, readable top tabs.** The tab labels are larger (14sp) with larger icons, and every tab shows its full name. If all seven fit on the screen they share the width evenly; on a narrow screen the row scrolls sideways instead of cutting a name. · **تبويبات علوية أكبر وأوضح.** صار خط التبويبات أكبر (14sp) والأيقونات أكبر، وكل تبويب يعرض اسمه كاملاً. إذا اتسعت السبعة على الشاشة تتقاسم العرض بالتساوي، وفي الشاشات الضيقة يتحرك الصف جانبياً بدل أن يُقطع اسم.
+- **TikTok no longer reloads on its own.** The app no longer changes TikTok's feed while you watch; the floating Download button now picks the video that is on screen and opens the quality sheet for it. · **تيك توك ما عاد يعيد التحميل وحده.** التطبيق ما عاد يعدّل صفحة تيك توك أثناء المشاهدة، وزر التنزيل العائم يلتقط الفيديو الظاهر على الشاشة ويفتح له ورقة الجودة.
+- **YouTube "confirm you are not a bot".** For YouTube links the app now tries up to five ways in order (the fast request, the full request, two different client sets, then the request without saved cookies) and stops at the first that works. If YouTube still refuses on your connection, the message tells you to sign in to your YouTube account in the YouTube tab (menu, Done, save login) and tap Retry. This depends on YouTube and your network, so it can still fail on some connections. · **رسالة "أكّد أنك لست روبوت" من يوتيوب.** مع روابط يوتيوب يجرّب التطبيق الآن حتى خمس طرق بالترتيب (الطلب السريع، ثم الكامل، ثم مجموعتين من العملاء، ثم الطلب بلا كوكيز محفوظة) ويتوقف عند أول طريقة تنجح. وإن رفض يوتيوب على اتصالك فالرسالة تطلب تسجيل الدخول إلى حساب يوتيوب من تبويب يوتيوب (القائمة، تم احفظ الدخول) ثم "إعادة المحاولة". هذا يعتمد على يوتيوب وشبكتك، فقد يفشل على بعض الاتصالات.
+- Everything else is the same as 1.4. · كل شيء آخر كما هو في 1.4.
+
 ## What's new in 1.4 · الجديد في 1.4
 
 - **TikTok opens in its phone layout.** The browser now uses a phone identity for every site, so TikTok shows the vertical feed you can swipe instead of the desktop layout, the "open app" bar is hidden, and each video carries one download arrow. · **تيك توك يفتح بتصميم الهاتف.** المتصفح صار يعرّف نفسه كهاتف مع كل المواقع، فيظهر تيك توك بالتمرير الرأسي بدل تصميم الكمبيوتر، ويُخفى شريط "افتح التطبيق"، ولكل فيديو سهم تنزيل واحد.
@@ -96,7 +103,7 @@ Files are saved under `Download/Nazzilha/Video`, `Download/Nazzilha/Audio` and `
 
 ## Install · التثبيت
 
-> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.4. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.4. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
+> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.5. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.5. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
 
 1. Download `Nazzilha.apk` from the [latest release](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
 2. Open it on the phone and allow "install from this source" when asked.
