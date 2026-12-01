@@ -30,6 +30,10 @@
             <ImageButton android:id="@+id/btnPaste" android:layout_width="48dp" android:layout_height="48dp"
                 android:src="@drawable/ic_nav_download" android:background="@android:color/transparent"
                 android:tint="@color/text2" android:contentDescription="@string/paste"/>
+            <ImageButton android:id="@+id/btnClearText" android:layout_width="36dp" android:layout_height="36dp"
+                android:layout_marginEnd="2dp" android:src="@drawable/ic_close" android:background="@android:color/transparent"
+                android:padding="8dp" android:tint="@color/text2" android:visibility="gone"
+                android:contentDescription="@string/clear_text"/>
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/etLink"
                 android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
                 android:background="@null" android:hint="@string/hint_link" android:imeOptions="actionSearch"

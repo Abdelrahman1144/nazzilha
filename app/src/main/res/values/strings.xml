@@ -23,4 +23,5 @@
     <string name="settings_title">الإعدادات</string>
     <string name="browser">فتح المتصفح وتسجيل الدخول</string>
     <string name="active_title">قيد التنزيل</string>
+    <string name="clear_text">مسح النص</string>
 </resources>

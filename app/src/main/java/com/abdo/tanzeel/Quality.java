@@ -49,8 +49,10 @@ final class Quality {
         String url, title, thumb;
         int duration;
         List<Integer> heights = new ArrayList<>();
+        java.util.Set<Integer> muxed = new java.util.HashSet<>();
         Map<Integer, Long> videoSize = new HashMap<>();
         long audioSize, mp3Size;
+        String infoJson;
     }
 
     private static final LinkedHashMap<String, Cached> CACHE =
@@ -101,6 +103,7 @@ final class Quality {
             boolean hasAudio = ac != null && !ac.equals("none");
             if (hasVideo && f.getHeight() >= 144) {
                 hs.add(f.getHeight());
+                if (hasAudio) c.muxed.add(f.getHeight());
                 Long old = c.videoSize.get(f.getHeight());
                 if (old == null || sz > old) c.videoSize.put(f.getHeight(), sz);
             } else if (!hasVideo && hasAudio) {
@@ -116,6 +119,42 @@ final class Quality {
         return c;
     }
 
+    /** Same thing as {@link #cached} but read from the json the extractor printed, so the json can be kept too. */
+    static Cached cachedFromJson(String url, String json) throws Exception {
+        org.json.JSONObject o = new org.json.JSONObject(json);
+        Cached c = new Cached();
+        c.url = url;
+        c.title = o.optString("title", null);
+        c.thumb = o.optString("thumbnail", null);
+        c.duration = o.optInt("duration", 0);
+        TreeSet<Integer> hs = new TreeSet<>();
+        long audio = 0;
+        org.json.JSONArray fs = o.optJSONArray("formats");
+        if (fs != null) for (int i = 0; i < fs.length(); i++) {
+            org.json.JSONObject f = fs.getJSONObject(i);
+            long sz = f.optLong("filesize", 0);
+            if (sz <= 0) sz = f.optLong("filesize_approx", 0);
+            String vc = f.optString("vcodec", null), ac = f.optString("acodec", null);
+            int hh = f.optInt("height", 0);
+            boolean hasVideo = vc != null && !"none".equals(vc);
+            boolean hasAudio = ac != null && !"none".equals(ac);
+            if (hasVideo && hh >= 144) {
+                hs.add(hh);
+                if (hasAudio) c.muxed.add(hh);
+                Long old = c.videoSize.get(hh);
+                if (old == null || sz > old) c.videoSize.put(hh, sz);
+            } else if (!hasVideo && hasAudio) {
+                if (sz > audio) audio = sz;
+            }
+        }
+        List<Integer> desc = new ArrayList<>(hs.descendingSet());
+        if (desc.size() > 6) desc = desc.subList(0, 6);
+        c.heights = desc;
+        c.audioSize = audio;
+        c.mp3Size = c.duration > 0 ? (long) c.duration * 160000L / 8 : 0;
+        return c;
+    }
+
     static void remember(String url, VideoInfo vi) {
         if (url == null || vi == null) return;
         synchronized (CACHE) { CACHE.put(url, cached(url, vi)); }
@@ -124,7 +163,7 @@ final class Quality {
     // ---------------------------------------------------------------- sheet
 
     private static final class Row {
-        String section, key, label, size;
+        String section, key, label, size, note;
         boolean audio, m4a;
         int h;
         Row(String s, String k, String l, String sz, boolean a, boolean m, int hh) {
@@ -256,12 +295,23 @@ final class Quality {
         out.add(new Row(music, "a_mp3", S.tr("MP3 كلاسيك", "Classic MP3"), size(c.mp3Size), true, false, -1));
         if (!c.heights.isEmpty()) {
             if (expanded) {
-                for (int h : c.heights) out.add(new Row(video, "v:" + h, h + "p", size(videoSize(c, h)), false, false, h));
+                for (int h : c.heights) {
+                    Row r = new Row(video, "v:" + h, h + "p", size(videoSize(c, h)), false, false, h);
+                    if (!c.muxed.contains(h)) r.note = S.tr("يدمج الصوت والفيديو", "merges video and audio");
+                    out.add(r);
+                }
             } else {
                 int low = c.heights.get(c.heights.size() - 1);
-                out.add(new Row(video, "v:" + low, S.tr("سريع (", "Fast (") + low + "p)", size(videoSize(c, low)), false, false, low));
+                for (int h : c.heights) if (c.muxed.contains(h)) { low = h; break; }
+                Row fast = new Row(video, "v:" + low, S.tr("سريع (", "Fast (") + low + "p)", size(videoSize(c, low)), false, false, low);
+                if (!c.muxed.contains(low)) fast.note = S.tr("يدمج الصوت والفيديو", "merges video and audio");
+                out.add(fast);
                 int hq = c.heights.contains(720) ? 720 : c.heights.get(0);
-                if (hq != low) out.add(new Row(video, "v:" + hq, S.tr("جودة عالية (", "High quality (") + hq + "p)", size(videoSize(c, hq)), false, false, hq));
+                if (hq != low) {
+                    Row high = new Row(video, "v:" + hq, S.tr("جودة عالية (", "High quality (") + hq + "p)", size(videoSize(c, hq)), false, false, hq);
+                    if (!c.muxed.contains(hq)) high.note = S.tr("يدمج الصوت والفيديو", "merges video and audio");
+                    out.add(high);
+                }
             }
         }
         return out;
@@ -294,14 +344,25 @@ final class Quality {
         icon.setColorFilter(s.color(R.color.text2));
         row.addView(icon, new LinearLayout.LayoutParams(s.dp(22), s.dp(22)));
 
+        LinearLayout text = new LinearLayout(s.act);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.setPadding(s.dp(14), 0, s.dp(8), 0);
         TextView label = new TextView(s.act);
         label.setText(r.label);
         label.setTextSize(16);
         label.setTextColor(s.color(R.color.text));
         label.setSingleLine(true);
         label.setEllipsize(TextUtils.TruncateAt.END);
-        label.setPadding(s.dp(14), 0, s.dp(8), 0);
-        row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        text.addView(label);
+        if (r.note != null) {
+            TextView note = new TextView(s.act);
+            note.setText(r.note);
+            note.setTextSize(11);
+            note.setTextColor(s.color(R.color.text2));
+            note.setSingleLine(true);
+            text.addView(note);
+        }
+        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         if (r.size != null) {
             TextView sz = new TextView(s.act);
@@ -409,15 +470,43 @@ final class Quality {
                 YoutubeDLRequest r = new YoutubeDLRequest(s.url);
                 r.addOption("--no-playlist");
                 r.addOption("--no-warnings");
+                r.addOption("-J");                  // one extraction, printed as json
+                r.addOption("--skip-download");
+                File dir = new File(s.act.getCacheDir(), "info");
                 Cookies.export(s.act);
-                Cookies.apply(s.act, r, new File(s.act.getCacheDir(), "info"));
-                VideoInfo vi = YoutubeDL.getInstance().getInfo(r);
-                Cached c = cached(s.url, vi);
+                Cookies.apply(s.act, r, dir);
+                String json = null;
+                try {
+                    com.yausername.youtubedl_android.YoutubeDLResponse resp =
+                            YoutubeDL.getInstance().execute(r, "info_" + Integer.toHexString(s.url.hashCode()));
+                    json = resp.getOut();
+                } catch (Throwable ignored) { }
+                Cached c = null;
+                if (json != null && json.trim().startsWith("{")) {
+                    try { c = cachedFromJson(s.url, json.trim()); } catch (Throwable ignored) { }
+                }
+                if (c == null) {
+                    YoutubeDLRequest r2 = new YoutubeDLRequest(s.url);
+                    r2.addOption("--no-playlist");
+                    r2.addOption("--no-warnings");
+                    Cookies.apply(s.act, r2, dir);
+                    c = cached(s.url, YoutubeDL.getInstance().getInfo(r2));
+                } else {
+                    try {
+                        dir.mkdirs();
+                        File jf = new File(dir, "i" + Integer.toHexString(s.url.hashCode()) + ".json");
+                        java.io.FileWriter w = new java.io.FileWriter(jf);
+                        w.write(json.trim());
+                        w.close();
+                        c.infoJson = jf.getAbsolutePath();
+                    } catch (Throwable ignored) { }
+                }
                 synchronized (CACHE) { CACHE.put(s.url, c); }
+                final Cached done = c;
                 s.act.runOnUiThread(() -> {
                     if (s.dialog == null || !s.dialog.isShowing()) return;
-                    s.data = c;
-                    s.selKey = defaultKey(c);
+                    s.data = done;
+                    s.selKey = defaultKey(done);
                     render(s);
                 });
             } catch (final Throwable t) {
@@ -443,6 +532,7 @@ final class Quality {
         it.thumb = c.thumb; it.label = chosen.label;
         it.audio = chosen.audio; it.m4a = chosen.m4a;
         it.fmt = chosen.audio ? "bestaudio/best" : MainActivity.fmtFor(chosen.h);
+        it.infoJson = c.infoJson;
         it.status = Item.QUEUED; it.created = System.currentTimeMillis();
         Cookies.export(s.act);
         Store.add(it);

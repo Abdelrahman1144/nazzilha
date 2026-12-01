@@ -109,15 +109,22 @@ public class DownloadService extends Service {
             if (!slot) return;
             if (it.status == Item.CANCELED) return;
             it.status = Item.RUNNING; it.progress = 0; it.error = null;
+            it.phase = S.tr("جاري التجهيز", "Preparing");
             Store.changed(true);
             dir.mkdirs();
             if (it.image) { runImages(it, dir); return; }
             Engine.ensure(this);
+            if (it.status == Item.CANCELED) return;
             YoutubeDLRequest r = new YoutubeDLRequest(it.url);
             r.addOption("--no-playlist");
             r.addOption("--no-mtime");
             r.addOption("--no-part");
             Cookies.apply(this, r, dir);
+            // The picker already resolved this link: reuse that result instead of extracting it a second time.
+            boolean known = it.infoJson != null && new File(it.infoJson).exists();
+            if (known) r.addOption("--load-info-json", it.infoJson);
+            // Fetch fragmented streams in parallel; high resolutions are split into many fragments.
+            r.addOption("--concurrent-fragments", "4");
             if (S.speedKb() > 0) r.addOption("-r", S.speedKb() + "K");
             r.addOption("-o", dir.getAbsolutePath() + "/%(title).80s.%(ext)s");
             if (it.audio) {
@@ -131,9 +138,24 @@ public class DownloadService extends Service {
                 r.addOption("-f", it.fmt);
                 r.addOption("--merge-output-format", "mp4");
             }
+            final int[] seg = {0};
             YoutubeDL.getInstance().execute(r, it.id, (p, eta, line) -> {
-                if (p != null && p >= 0) it.progress = p;
+                if (p != null && p >= 0) {
+                    // two streams (video then audio) each report 0-100; show one honest overall number
+                    it.progress = seg[0] >= 2 ? Math.min(99f, 50f + p / 2f) : p;
+                }
                 it.eta = eta == null ? -1 : eta;
+                if (line != null) {
+                    String l = line.toLowerCase(java.util.Locale.ROOT);
+                    String ph = it.phase;
+                    if (l.contains("[merger]") || l.contains("merging formats")) ph = S.tr("جاري الدمج", "Merging");
+                    else if (l.contains("[extractaudio]") || l.contains("[videoconvert]") || l.contains("[fixup")) ph = S.tr("جاري تحويل الصوت", "Converting audio");
+                    else if (l.contains("[download] destination:")) {
+                        seg[0]++;
+                        ph = seg[0] >= 2 ? S.tr("جاري التنزيل 2/2", "Downloading 2/2") : S.tr("جاري التنزيل 1/2", "Downloading 1/2");
+                    } else if (ph == null) ph = S.tr("جاري التجهيز", "Preparing");
+                    if (!ph.equals(it.phase)) { it.phase = ph; Store.changed(false); }
+                }
                 Store.changed(false);
                 long now = System.currentTimeMillis();
                 if (S.notifProgress() && now - lastNotif > 2000) {

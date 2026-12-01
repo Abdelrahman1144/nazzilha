@@ -67,6 +67,17 @@ public class MainActivity extends BaseActivity {
         list.setItemAnimator(null);
 
         findViewById(R.id.btnPaste).setOnClickListener(v -> { paste(); if (extractUrl(etLink.getText().toString()) != null) analyze(); });
+
+        // clear X: empties the bar and whatever it was showing, and only shows while there is something to clear
+        final View btnClear = findViewById(R.id.btnClearText);
+        btnClear.setOnClickListener(v -> { etLink.setText(""); clearBar(); });
+        etLink.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int b, int d) {}
+            @Override public void onTextChanged(CharSequence c, int a, int b, int d) {}
+            @Override public void afterTextChanged(android.text.Editable e) {
+                btnClear.setVisibility(e != null && e.length() > 0 ? View.VISIBLE : View.GONE);
+            }
+        });
         
         btnDownload.setOnClickListener(v -> startDownload());
         findViewById(R.id.btnClear).setOnClickListener(v -> Store.clearFinished());
@@ -189,6 +200,16 @@ public class MainActivity extends BaseActivity {
             String u = extractUrl(t);
             etLink.setText(u != null ? u : t.trim());
         }
+    }
+
+    /** Puts the home bar back to its empty state. */
+    private void clearBar() {
+        showError(null);
+        info = null; infoUrl = null; imageUrls = null;
+        chips.removeAllViews();
+        resultBox.setVisibility(View.GONE);
+        progAnalyze.setVisibility(View.GONE);
+        btnAnalyze.setEnabled(true);
     }
 
     private void showError(String m) {
