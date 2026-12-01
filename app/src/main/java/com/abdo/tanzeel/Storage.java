@@ -33,7 +33,17 @@ import java.util.concurrent.TimeUnit;
 public class Storage {
 
     static boolean granted() {
-        return Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager();
+        if (Build.VERSION.SDK_INT < 30) return false;
+        if (Environment.isExternalStorageManager()) return true;
+        // Some phones report the grant late or not at all; a real write at the root is the honest test.
+        try {
+            File dir = new File(Environment.getExternalStorageDirectory(), "Nazzilha");
+            if (!dir.isDirectory() && !dir.mkdirs()) return false;
+            File probe = new File(dir, ".probe");
+            if (probe.exists()) return true;
+            if (probe.createNewFile()) { probe.delete(); return true; }
+            return false;
+        } catch (Throwable t) { return false; }
     }
     static boolean rootMode() { return S.p.getBoolean("root_folder", false) && granted(); }
     private static boolean asked() { return S.p.getBoolean("root_asked", false); }
@@ -44,19 +54,48 @@ public class Storage {
                 : S.tr("داخل Download/Nazzilha (Video · Audio · Images · Subtitles)", "Inside Download/Nazzilha (Video · Audio · Images · Subtitles)");
     }
 
-    /** One clear ask, once per install: opening the system page is the only way to grant this. */
+    /** First launch, once per install: no dialog, just the system page with a short hint.
+     *  Android cannot grant this silently; the single toggle on that page is the minimum. */
     static void maybeAsk(Activity a) {
         if (Build.VERSION.SDK_INT < 30 || granted() || asked()) return;
-        prompt(a);
+        S.put("root_asked", true);
+        openSystemPage(a);
     }
 
-    /** After the system page closes: if he granted, switch to the root folder and move old files. */
+    private static void openSystemPage(Activity a) {
+        Toast.makeText(a, S.tr(
+                "خطوة واحدة: فعّل «السماح بالوصول إلى كل الملفات» ثم ارجع، ليُحفظ كل شيء في مجلد نزّلها في جذر الذاكرة",
+                "One step: turn on the all-files access toggle, then come back, and everything saves to a Nazzilha folder at the storage root"),
+                Toast.LENGTH_LONG).show();
+        try {
+            a.startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:" + a.getPackageName())));
+        } catch (Throwable t) {
+            try { a.startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (Throwable ignored) {}
+        }
+    }
+
+    /** After the system page closes: close the leftover dialog, and if he granted, switch to the
+     *  root folder, create it right away, and move old files. Runs on every resume, so the state
+     *  is always rebuilt from the real grant, never from a remembered flag. */
     static void onResume(Activity a) {
         if (granted() && !rootMode() && asked()) {
             S.put("root_folder", true);
+            ensureDirs();
             migrate(a.getApplicationContext());
             Toast.makeText(a, S.tr("سيتم الحفظ في مجلد نزّلها في جذر الذاكرة", "Files will save to the Nazzilha folder at storage root"), Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** The folder and its four subfolders exist from the moment the grant lands, not the first download. */
+    static void ensureDirs() {
+        try {
+            File root = new File(Environment.getExternalStorageDirectory(), "Nazzilha");
+            new File(root, "Video").mkdirs();
+            new File(root, "Audio").mkdirs();
+            new File(root, "Images").mkdirs();
+            new File(root, "Subtitles").mkdirs();
+        } catch (Throwable ignored) {}
     }
 
     /** The settings row: switch modes, or open the same explanation when the grant is still missing. */
@@ -70,30 +109,13 @@ public class Storage {
                     .show();
         } else if (granted()) {
             S.put("root_folder", true);
+            ensureDirs();
             migrate(a.getApplicationContext());
             after.run();
-        } else {
-            prompt(a);
+        } else if (Build.VERSION.SDK_INT >= 30) {
+            S.put("root_asked", true);
+            openSystemPage(a);
         }
-    }
-
-    private static void prompt(Activity a) {
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(a)
-                .setTitle(S.tr("مجلد نزّلها في جذر الذاكرة", "Nazzilha folder at the storage root"))
-                .setMessage(S.tr(
-                        "لحفظ الملفات في مجلد «Nazzilha» في جذر الذاكرة (مثل مجلد snaptube) بدلًا من مجلد التنزيلات، يحتاج التطبيق إذن «الوصول إلى كل الملفات». ستفتح شاشة إعدادات النظام: فعّل السماح لنزّلها ثم ارجع. إن رفضت، يبقى الحفظ في Download/Nazzilha كالمعتاد.",
-                        "To save files in a Nazzilha folder at the root of storage (like the snaptube folder) instead of the Downloads folder, the app needs the All files access permission. A system settings screen will open: allow Nazzilha, then come back. If you skip this, files keep saving to Download/Nazzilha as usual."))
-                .setPositiveButton(S.tr("فتح الإعدادات", "Open settings"), (d, w) -> {
-                    S.put("root_asked", true);
-                    try {
-                        a.startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                Uri.parse("package:" + a.getPackageName())));
-                    } catch (Throwable t) {
-                        try { a.startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); } catch (Throwable ignored) {}
-                    }
-                })
-                .setNegativeButton(S.tr("لاحقًا", "Later"), (d, w) -> S.put("root_asked", true))
-                .show();
     }
 
     // ------------------------------------------------------------ saving

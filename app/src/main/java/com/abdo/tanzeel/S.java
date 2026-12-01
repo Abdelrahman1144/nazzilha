@@ -39,7 +39,9 @@ public class S {
     static String langOf(Context c) {
         String v = c.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("lang", "auto");
         if ("ar".equals(v) || "en".equals(v)) return v;
-        String dev = android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage();
+        String dev = "en";
+        java.util.Locale d = LocaleListCompat.getDefault().isEmpty() ? java.util.Locale.getDefault() : LocaleListCompat.getDefault().get(0);
+        if (d != null) dev = d.getLanguage();
         return "ar".equals(dev) ? "ar" : "en";
     }
     static Context wrap(Context c) {
