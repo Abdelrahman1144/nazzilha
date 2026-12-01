@@ -62,7 +62,7 @@ public class SettingsUi {
                         .setNegativeButton(S.tr("إلغاء", "Cancel"), null).show());
 
         c = section(S.tr("حول", "About"));
-        choice(c, S.tr("نزّلها", "Nazzilha"), "1.3", () -> {});
+        choice(c, S.tr("نزّلها", "Nazzilha"), "1.4", () -> {});
         TextView note = new TextView(a);
         note.setText(S.tr("المحرك يتحدّث تلقائياً كل مرة تفتح التطبيق. حمّل فقط ما هو لك أو مسموح لك.", "The engine updates itself every time you open the app. Download only content that is yours or permitted."));
         note.setTextColor(a.getColor(R.color.text2)); note.setTextSize(13);

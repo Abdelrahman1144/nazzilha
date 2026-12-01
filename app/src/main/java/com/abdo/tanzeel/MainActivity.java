@@ -143,29 +143,63 @@ public class MainActivity extends BaseActivity {
                 {S.tr("إنستغرام", "Instagram"), "https://www.instagram.com/"},
                 {S.tr("المزيد", "More"), "more"}};
         int[] icons = {R.drawable.ic_t_search, R.drawable.ic_t_youtube, R.drawable.ic_t_music, R.drawable.ic_t_tiktok, R.drawable.ic_t_facebook, R.drawable.ic_t_instagram, R.drawable.ic_t_more};
+        // The row runs edge to edge and every tab gets an equal share, so pick the largest text size whose
+        // widest name still fits its share: shrink the text a step rather than ever cut a name.
+        int rowPad = (int) (8 * d);
+        int slot = (getResources().getDisplayMetrics().widthPixels - rowPad * 2) / t.length;
+        android.text.TextPaint tp = new android.text.TextPaint();
+        tp.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        float sp = 12f;
+        boolean even = false;
+        while (sp >= 8.5f) {
+            tp.setTextSize(sp * getResources().getDisplayMetrics().scaledDensity);
+            boolean fits = true;
+            for (String[] name : t) if (tp.measureText(name[0]) > slot - d * 4) { fits = false; break; }
+            if (fits) { even = true; break; }
+            sp -= 0.5f;
+        }
+        if (!even) sp = 10f;                       // never smaller than this; the row scrolls instead
+        tp.setTextSize(sp * getResources().getDisplayMetrics().scaledDensity);
+        final float labelSp = sp;
+        final boolean evenWidth = even;
         for (int i = 0; i < t.length; i++) {
             final String[] x = t[i];
             android.widget.LinearLayout col = new android.widget.LinearLayout(this);
             col.setOrientation(android.widget.LinearLayout.VERTICAL); col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            col.setPadding((int) (7 * d), 0, (int) (7 * d), 0);
+            int icon = (int) (26 * d);
+            col.setPadding((int) (2 * d), 0, (int) (2 * d), 0);
             col.setClipChildren(false);
             col.setClipToPadding(false);
-            col.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            if (evenWidth) {
+                // equal share of the full width: the row runs edge to edge
+                col.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            } else {
+                // a name that cannot fit even at the smallest size: natural width, and the row scrolls
+                int tw = (int) Math.ceil(tp.measureText(x[0])) + (int) (8 * d);
+                col.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+                        Math.max((int) (26 * d), tw), android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
             ImageView ic = new ImageView(this);
             ic.setImageResource(icons[i]); ic.setColorFilter(getColor(R.color.primary));
-            ic.setPadding(0, (int) (6 * d), 0, 0);
-            col.addView(ic, new android.widget.LinearLayout.LayoutParams((int) (28 * d), (int) (28 * d)));
+            ic.setPadding(0, (int) (12 * d), 0, 0);
+            col.addView(ic, new android.widget.LinearLayout.LayoutParams(icon, icon));
             TextView tv = new TextView(this);
-            tv.setText(x[0]); tv.setTextSize(12); tv.setGravity(android.view.Gravity.CENTER);
+            tv.setText(x[0]); tv.setTextSize(labelSp); tv.setGravity(android.view.Gravity.CENTER);
             tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             tv.setSingleLine(true);
+            tv.setEllipsize(null);
             tv.setIncludeFontPadding(false);
             tv.setTextColor(i == 0 ? getColor(R.color.text) : getColor(R.color.text2));
-            tv.setPadding(0, (int) (2 * d), 0, (int) (8 * d));
+            tv.setPadding(0, (int) (9 * d), 0, (int) (9 * d));
+            col.addView(tv, new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             View ul = new View(this);
             ul.setBackgroundColor(i == 0 ? getColor(R.color.primary) : 0);
-            col.addView(tv); col.addView(ul, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, (int) (3 * d)));
+            android.widget.LinearLayout.LayoutParams ulp = new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, (int) (3 * d));
+            ulp.setMargins((int) (12 * d), 0, (int) (12 * d), 0);
+            col.addView(ul, ulp);
             col.setOnClickListener(v -> {
                 if (x[1].isEmpty()) { etLink.requestFocus(); ((android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(etLink, 0); }
                 else if (x[1].equals("more")) {
