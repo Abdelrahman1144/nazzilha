@@ -68,6 +68,7 @@ public class Engine {
         if (l.contains("no subtitles") || l.contains("subtitle")) return S.tr("لا توجد ترجمة بهذه اللغة لهذا الفيديو.", "This video has no subtitles in that language.");
         if (l.contains("http error 403") || l.contains("http error 429")) return S.tr("الموقع رفض الطلب الآن رغم إعادة المحاولة بعدة طرق. جرّب بعد قليل، أو سجّل الدخول إلى يوتيوب من تبويب يوتيوب.", "The site refused the request even after retrying several ways. Try again in a little while, or sign in to YouTube in the YouTube tab.");
         if (l.contains("unavailable") || l.contains("removed")) return S.tr("الفيديو غير متاح.", "The video is unavailable.");
+        if (l.contains("data blocks")) return S.tr("الموقع لم يرسل بيانات لهذا المسار رغم إعادة التحليل. جرّب «سريع» أو جودة أخرى، أو أعد المحاولة بعد قليل.", "The site sent no data for this stream even after re-analyzing. Try Fast or another quality, or try again in a little while.");
         String s = m.replace('\n', ' ');
         return S.tr("فشل التنزيل: ", "Download failed: ") + (s.length() > 140 ? s.substring(s.length() - 140) : s);
     }

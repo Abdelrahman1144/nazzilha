@@ -179,7 +179,8 @@ public class DownloadService extends Service {
     private static boolean retriable(Throwable t) {
         String l = String.valueOf(t.getMessage()).toLowerCase(java.util.Locale.ROOT);
         return l.contains("http error 403") || l.contains("http error 429") || l.contains("403: forbidden")
-                || l.contains("refused") || l.contains("requested format") || l.contains("format is not available");
+                || l.contains("refused") || l.contains("requested format") || l.contains("format is not available")
+                || l.contains("data blocks");   // the picked stream answered with no bytes: a fresh analysis picks another
     }
 
     private YoutubeDLRequest buildRequest(Item it, File dir) throws Exception {
@@ -210,7 +211,9 @@ public class DownloadService extends Service {
         if (it.audio) {
             // Audio-only streams only: the old /best fallback quietly pulled the whole video file
             // (hundreds of MB) whenever an analysis listed no audio format, which read as "audio is very slow".
-            r.addOption("-f", it.m4a ? "ba[ext=m4a]/ba" : "bestaudio");
+            // Prefer plain http(s) streams: manifest-based audio (dash/hls) is the flakiest on YouTube links.
+            r.addOption("-f", it.m4a ? "ba[ext=m4a][protocol^=http]/ba[ext=m4a]/ba"
+                                     : "bestaudio[protocol^=http]/bestaudio");
             if (!it.m4a) {
                 r.addOption("-x");
                 r.addOption("--audio-format", "mp3");
