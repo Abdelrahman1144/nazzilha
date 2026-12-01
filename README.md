@@ -21,6 +21,12 @@
 
 ![Overview](docs/overview.png)
 
+## What's new in 1.6 · الجديد في 1.6
+
+- **المزيد opens safely.** The More list is now a simple list of rows (How to download, Snapchat, X, Reddit, Pinterest, Vimeo, Dailymotion), and a problem opening it or one of its pages shows a short message instead of closing the app. · **المزيد يفتح بأمان.** قائمة المزيد صارت قائمة صفوف بسيطة (كيف أنزّل، سناب شات، X، Reddit، Pinterest، Vimeo، Dailymotion)، وأي مشكلة في فتحها أو فتح إحدى صفحاتها تظهر رسالة قصيرة بدل أن يُغلق التطبيق.
+- **TikTok loading.** The in-app browser no longer sends the app's name with each request, which sites such as TikTok and Google treat as an embedded browser, and feeds can start their video without a tap. This is meant to stop the feed from staying on its loading spinner; it depends on TikTok, so if a feed still does not load, paste or share the video link and use the download sheet. · **تحميل تيك توك.** المتصفح داخل التطبيق ما عاد يرسل اسم التطبيق مع كل طلب، وهو ما تعدّه مواقع مثل تيك توك وجوجل متصفحاً مدمجاً، وصارت الصفحات تبدأ الفيديو دون ضغطة. الهدف أن لا تبقى الصفحة على دائرة التحميل؛ والأمر يعتمد على تيك توك، فإن لم تُحمَّل الصفحة الصق رابط الفيديو أو شاركه واستخدم ورقة التنزيل.
+- Everything else is the same as 1.5. · كل شيء آخر كما هو في 1.5.
+
 ## What's new in 1.5 · الجديد في 1.5
 
 - **Bigger, readable top tabs.** The tab labels are larger (14sp) with larger icons, and every tab shows its full name. If all seven fit on the screen they share the width evenly; on a narrow screen the row scrolls sideways instead of cutting a name. · **تبويبات علوية أكبر وأوضح.** صار خط التبويبات أكبر (14sp) والأيقونات أكبر، وكل تبويب يعرض اسمه كاملاً. إذا اتسعت السبعة على الشاشة تتقاسم العرض بالتساوي، وفي الشاشات الضيقة يتحرك الصف جانبياً بدل أن يُقطع اسم.
@@ -103,7 +109,7 @@ Files are saved under `Download/Nazzilha/Video`, `Download/Nazzilha/Audio` and `
 
 ## Install · التثبيت
 
-> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.5. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.5. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
+> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.6. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.6. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
 
 1. Download `Nazzilha.apk` from the [latest release](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
 2. Open it on the phone and allow "install from this source" when asked.
