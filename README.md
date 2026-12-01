@@ -21,6 +21,18 @@
 
 ![Overview](docs/overview.png)
 
+## What's new in 1.4 · الجديد في 1.4
+
+- **TikTok opens in its phone layout.** The browser now uses a phone identity for every site, so TikTok shows the vertical feed you can swipe instead of the desktop layout, the "open app" bar is hidden, and each video carries one download arrow. · **تيك توك يفتح بتصميم الهاتف.** المتصفح صار يعرّف نفسه كهاتف مع كل المواقع، فيظهر تيك توك بالتمرير الرأسي بدل تصميم الكمبيوتر، ويُخفى شريط "افتح التطبيق"، ولكل فيديو سهم تنزيل واحد.
+- **The picker opens filled.** The engine starts when the browser opens and the video's formats are read in the background the moment its page loads, so tapping an arrow usually shows the formats at once; the Analyzing line counts the seconds and offers Retry after 20. · **ورقة الجودة تفتح جاهزة.** المحرّك يبدأ عند فتح المتصفح وصيغ الفيديو تُقرأ في الخلفية لحظة تحميل صفحته، فالضغط على السهم يعرض الصيغ فوراً غالباً؛ وسطر "جاري التحليل" يعدّ الثواني ويعرض "إعادة المحاولة" بعد 20.
+- **Downloads start sooner.** The download reuses the formats already read, fetches split streams in parallel with several connections per stream, and the engine no longer updates itself the moment you open the app. The running row shows the step (Downloading 1/2, 2/2, Merging), the live speed and the seconds. · **التنزيل يبدأ أسرع.** التنزيل يستخدم الصيغ المقروءة سابقاً، ويجلب المقاطع المتفرّقة بالتوازي مع عدة اتصالات لكل مقطع، وما عاد المحرّك يتحدّث لحظة فتح التطبيق. وسطر التشغيل يعرض الخطوة (تنزيل 1/2، 2/2، دمج) والسرعة الحالية والثواني.
+- **Shared links work.** A link shared from another app opens the download sheet directly, and the name-lookup failure that produced "No address associated with hostname" is fixed by resolving the host through Android first and retrying once. Network trouble now shows a plain message with a Retry button. · **الروابط المشاركة تعمل.** الرابط المشارك من تطبيق آخر يفتح ورقة التنزيل مباشرة، وخطأ البحث عن العنوان الذي كان يظهر بـ "No address associated with hostname" أُصلح بحلّ اسم الموقع عبر أندرويد أولاً وإعادة المحاولة مرة واحدة. ومشاكل الشبكة تظهر برسالة واضحة مع زر "إعادة المحاولة".
+- **The bottom bar is always there.** Download, Play and Settings stay at the bottom inside the browser too; Play and Settings switch tabs and leave the page open where it was, and the login actions moved into the three-dot menu on the browser's top bar. · **الشريط السفلي موجود دائماً.** تنزيل وتشغيل والإعدادات تبقى في الأسفل حتى داخل المتصفح؛ وتبويبا تشغيل والإعدادات ينقلانك ويتركان الصفحة كما هي، وأوامر الدخول انتقلت إلى قائمة الثلاث نقاط في شريط المتصفح الأعلى.
+- **"How to download" pages.** Under المزيد there is now "كيف أنزّل": a card for each site (YouTube, WhatsApp status, TikTok, Pinterest, Snapchat, Instagram, X, Threads, SoundCloud), and each card opens three drawn steps with the app's own icon in the share step, plus a button that opens the site. · **صفحات "كيف أنزّل".** في المزيد صار هناك "كيف أنزّل": بطاقة لكل موقع (يوتيوب، حالة واتساب، تيك توك، بينترست، سناب شات، إنستجرام، X، ثريدز، ساوند كلاود)، وكل بطاقة تفتح ثلاث خطوات مرسومة بأيقونة التطبيق في خطوة المشاركة، مع زر يفتح الموقع.
+- **You see the download start.** After Download the sheet closes, the page stays, and a violet "Downloading" bar appears with an Open action; the Play tab carries a badge with the number of active downloads. · **ترى التنزيل يبدأ.** بعد التنزيل تُغلق الورقة وتبقى الصفحة، ويظهر شريط بنفسجي "جاري التنزيل" مع زر "فتح"، وعلى تبويب تشغيل رقم بعدد التنزيلات الجارية.
+- **The tab row fits.** The top tabs run edge to edge with even shares and shrink their text instead of ever cutting a name. · **صف التبويبات يتّسع.** التبويبات العلوية بعرض الشاشة وبحصص متساوية، ويصغر خطها بدل أن يُقطع اسم.
+- Everything else is the same as 1.3. · كل شيء آخر كما هو في 1.3.
+
 ## What's new in 1.3 · الجديد في 1.3
 
 - **The app links no longer break the browser.** TikTok, Instagram, Facebook and other sites used to push their own app link into the built-in browser, which ended on a blank "webpage not available" page. Now the browser turns those into the normal web page instead, so the video still opens. · روابط التطبيقات ما عادت تكسر المتصفح: تيك توك وإنستغرام وفيسبوك كانت تدفع رابط تطبيقها إلى المتصفح المدمج فينتهي بصفحة فارغة، والآن يحوّلها المتصفح إلى صفحة الويب العادية فيفتح الفيديو.
@@ -61,7 +73,7 @@
 | ⚙️ | Settings: language (follows the phone by default), theme (follows the system by default), parallel downloads, speed limit, mobile-data toggle, notifications | الإعدادات: اللغة (تتبع الهاتف افتراضياً)، المظهر (يتبع النظام افتراضياً)، التنزيلات المتزامنة، حد السرعة، بيانات الجوال، الإشعارات |
 | 🌗 | Violet theme, light and dark | مظهر بنفسجي، فاتح وغامق |
 | 🔋 | Light on battery: 1 to 3 downloads at a time, no wake lock | خفيف على البطارية: من 1 إلى 3 تنزيلات معاً بدون قفل تشغيل |
-| 🔄 | The download engine updates silently every time you open the app | يتحدّث محرّك التنزيل بصمت عند كل فتح للتطبيق |
+| 🔄 | The download engine updates itself in the background when it is out of date | يتحدّث محرّك التنزيل في الخلفية عندما يصبح قديماً |
 
 Files are saved under `Download/Nazzilha/Video`, `Download/Nazzilha/Audio` and `Download/Nazzilha/Images`.
 
@@ -78,9 +90,13 @@ Files are saved under `Download/Nazzilha/Video`, `Download/Nazzilha/Audio` and `
 |---|---|---|
 | <img src="docs/screenshots/04-play-tab.png" width="250"> | <img src="docs/screenshots/05-quality-picker.png" width="250"> | <img src="docs/screenshots/06-settings-dark.png" width="250"> |
 
+| How to download · كيف أنزّل | Steps for one site |
+|---|---|
+| <img src="docs/screenshots/07-sites.png" width="250"> | <img src="docs/screenshots/08-howto.png" width="250"> |
+
 ## Install · التثبيت
 
-> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.2. If you have 1.1, 1.2 installs over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.2. وإذا كان 1.1 مثبتاً فـ 1.2 يُثبَّت فوقه.
+> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.4. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.4. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
 
 1. Download `Nazzilha.apk` from the [latest release](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
 2. Open it on the phone and allow "install from this source" when asked.
@@ -93,7 +109,7 @@ Files are saved under `Download/Nazzilha/Video`, `Download/Nazzilha/Audio` and `
 ## Honest limits · حدود صريحة
 
 - Use it for **your own content or content you have permission to download**. · استخدمه لمحتواك أو لما لديك إذن بتنزيله.
-- Sites change often and can block downloaders. The engine updates on every open, but a site can still break for a while. · المواقع تتغير وقد تحجب المحمّلات، والمحرك يتحدّث عند كل فتح لكن قد يتعطل موقع لفترة.
+- Sites change often and can block downloaders. The engine updates itself in the background when it is out of date, but a site can still break for a while. · المواقع تتغير وقد تحجب المحمّلات، والمحرك يتحدّث في الخلفية عندما يصبح قديماً، لكن قد يتعطل موقع لفترة.
 - Google and YouTube sign-in inside the in-app browser is likely to be refused by Google. Public YouTube links work without sign-in. The per-video arrows are added by a script that reads each site's page layout, so on some pages or after a site redesign an arrow may be missing; the floating arrow always works. · قد ترفض جوجل تسجيل الدخول داخل المتصفح المدمج، وروابط يوتيوب العامة تعمل بدون دخول. أسهم الفيديوهات تُضاف بسكربت يقرأ تصميم الصفحة، فقد يغيب سهم في بعض الصفحات أو بعد تغيير الموقع، والسهم العائم يعمل دائماً.
 - Facebook photos: only the main picture, at reduced size. · صور فيسبوك: الصورة الرئيسية فقط وبحجم مخفّض.
 - Instagram photos and carousels need a sign-in and are best effort. · صور إنستجرام والألبومات تحتاج تسجيل دخول وتعمل بأفضل جهد.
