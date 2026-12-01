@@ -192,13 +192,12 @@ public class MainActivity extends BaseActivity {
         android.widget.LinearLayout row = findViewById(R.id.topTabs);
         float d = getResources().getDisplayMetrics().density;
         String[][] t = {
-                {S.tr("بحث", "Search"), ""},
                 {S.tr("يوتيوب", "YouTube"), "https://m.youtube.com/"},
                 {S.tr("موسيقى", "Music"), "https://music.youtube.com/"},
                 {S.tr("فيسبوك", "Facebook"), "https://m.facebook.com/"},
                 {S.tr("إنستغرام", "Instagram"), "https://www.instagram.com/"},
                 {S.tr("المزيد", "More"), "more"}};
-        int[] icons = {R.drawable.ic_t_search, R.drawable.ic_t_youtube, R.drawable.ic_t_music, R.drawable.ic_t_facebook, R.drawable.ic_t_instagram, R.drawable.ic_t_more};
+        int[] icons = {R.drawable.ic_t_youtube, R.drawable.ic_t_music, R.drawable.ic_t_facebook, R.drawable.ic_t_instagram, R.drawable.ic_t_more};
         // Readable size first: 14sp labels, 32dp icons. Each tab is as wide as its full name needs;
         // if all of them fit on screen they share the width equally, otherwise the row scrolls. Names are never cut.
         android.text.TextPaint tp = new android.text.TextPaint();
@@ -571,7 +570,8 @@ public class MainActivity extends BaseActivity {
         tvEmpty.setVisibility(run == 0 ? View.GONE : View.VISIBLE);
         tvEmpty.setText(S.tr("⬇ قيد التنزيل (" + run + ") · افتح تبويب تشغيل", "⬇ Downloading (" + run + ") · open the Play tab"));
         tvEmpty.setOnClickListener(v -> ((com.google.android.material.bottomnavigation.BottomNavigationView) findViewById(R.id.bottomNav)).setSelectedItemId(R.id.nav_play));
+        Storage.maybeAsk(this);
     }
 
-    @Override protected void onResume() { super.onResume(); refresh(); }
+    @Override protected void onResume() { super.onResume(); Storage.onResume(this); refresh(); }
 }

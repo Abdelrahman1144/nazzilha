@@ -39,7 +39,7 @@ public class SettingsUi {
         toggle(c, S.tr("إشعار عند اكتمال التنزيل", "Download completed"), S.notifDone(), v -> S.put("n_done", v));
 
         c = section(S.tr("التنزيل", "Downloads"));
-        choice(c, S.tr("مجلد الحفظ", "Save folder"), "Download/Nazzilha  (Video · Audio · Images)", () -> {});
+        choice(c, S.tr("مجلد الحفظ", "Save folder"), Storage.summary(), () -> Storage.folderTap(a, this::build));
         String[] nums = {"1", "2", "3"};
         choice(c, S.tr("تنزيلات متزامنة على Wi-Fi", "Simultaneous downloads on Wi-Fi"), String.valueOf(S.maxWifi()),
                 () -> pick(S.tr("على Wi-Fi", "On Wi-Fi"), nums, S.maxWifi() - 1, i -> { S.put("max_wifi", i + 1); build(); }));

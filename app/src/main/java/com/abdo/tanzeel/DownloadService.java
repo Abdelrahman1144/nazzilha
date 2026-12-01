@@ -225,11 +225,13 @@ public class DownloadService extends Service {
                     else if (l.contains("[extractaudio]") || l.contains("[videoconvert]") || l.contains("[fixup")) ph = S.tr("جاري تحويل الصوت", "Converting audio");
                     else if (l.contains("[download] destination:")) {
                         seg[0]++;
-                        ph = seg[0] >= 2 ? S.tr("جاري التنزيل 2/2", "Downloading 2/2") : S.tr("جاري التنزيل 1/2", "Downloading 1/2");
+                        ph = it.audio ? S.tr("جاري التنزيل", "Downloading")
+                                : seg[0] >= 2 ? S.tr("جاري التنزيل 2/2", "Downloading 2/2") : S.tr("جاري التنزيل 1/2", "Downloading 1/2");
                     } else if (l.startsWith("[download]") && (p != null || l.contains("%"))) {
                         // bytes are moving: the wait is over even if the destination line was missed
                         if (seg[0] == 0) seg[0] = 1;
-                        ph = seg[0] >= 2 ? S.tr("جاري التنزيل 2/2", "Downloading 2/2") : S.tr("جاري التنزيل 1/2", "Downloading 1/2");
+                        ph = it.audio ? S.tr("جاري التنزيل", "Downloading")
+                                : seg[0] >= 2 ? S.tr("جاري التنزيل 2/2", "Downloading 2/2") : S.tr("جاري التنزيل 1/2", "Downloading 1/2");
                     } else if (ph == null) ph = S.tr("جاري التجهيز", "Preparing");
                     if (!ph.equals(it.phase)) { it.phase = ph; Store.changed(false); }
                 }
@@ -412,6 +414,10 @@ public class DownloadService extends Service {
     }
 
     private String saveMediaTo(File f, String folder) throws Exception {
+        if (Storage.rootMode()) {
+            String u = Storage.saveToRoot(this, f, folder);
+            if (u != null) return u;   // if the direct write failed, fall back to the media store below
+        }
         String name = f.getName();
         String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
         String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);

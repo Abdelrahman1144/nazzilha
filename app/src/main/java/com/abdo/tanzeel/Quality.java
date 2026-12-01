@@ -410,7 +410,7 @@ final class Quality {
 
     // ------------------------------------------------------------ subtitles
 
-    private static final String[] SUB_FMTS = {"srt", "vtt", "txt"};
+    private static final String[] SUB_FMTS = {"txt", "srt", "vtt"};
 
     /** The captions block: a format choice (SRT / VTT / TXT), a language choice, and its own download button. */
     private static void addSubs(final Sheet s) {
@@ -469,6 +469,10 @@ final class Quality {
         b.setEllipsize(TextUtils.TruncateAt.END);
         b.setCornerRadius(s.dp(22));
         b.setTextColor(s.color(R.color.text));
+        b.setIconResource(R.drawable.ic_drop);
+        b.setIconGravity(MaterialButton.ICON_GRAVITY_TEXT_END);
+        b.setIconSize(s.dp(18));
+        b.setIconTintResource(R.color.text2);
         return b;
     }
 
@@ -504,8 +508,12 @@ final class Quality {
             if (c.directAudio != null) out.add(new Row(music, "a_m4a", S.tr("صوت فقط", "Audio only"), null, true, true, -1));
             return out;
         }
-        out.add(new Row(music, "a_m4a", S.tr("سريع", "Fast"), size(c.audioSize), true, true, -1));
-        out.add(new Row(music, "a_mp3", S.tr("MP3 كلاسيك", "Classic MP3"), size(c.mp3Size), true, false, -1));
+        Row fa = new Row(music, "a_m4a", S.tr("سريع", "Fast"), size(c.audioSize), true, true, -1);
+        fa.note = S.tr("بدون تحويل، أسرع بكثير", "no conversion, much faster");
+        out.add(fa);
+        Row mp = new Row(music, "a_mp3", S.tr("MP3 كلاسيك", "Classic MP3"), size(c.mp3Size), true, false, -1);
+        mp.note = S.tr("تحويل إلى MP3، يأخذ وقتًا أطول", "converts to MP3, takes longer");
+        out.add(mp);
         if (!c.heights.isEmpty()) {
             if (expanded) {
                 for (int h : c.heights) {
