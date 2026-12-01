@@ -26,8 +26,10 @@ public class SettingsUi {
         while (box.getChildCount() > 1) box.removeViewAt(1);
 
         LinearLayout c = section(S.tr("المظهر واللغة", "Appearance and language"));
-        choice(c, S.tr("اللغة", "Language"), S.en() ? "English" : "العربية", () -> pick(S.tr("اللغة", "Language"),
-                new String[]{"العربية", "English"}, S.en() ? 1 : 0, i -> { S.put("lang", i == 1 ? "en" : "ar"); a.recreate(); }));
+        String[] langs = {S.tr("حسب الهاتف", "Follow the phone"), "العربية", "English"};
+        int lp = "ar".equals(S.langPref()) ? 1 : "en".equals(S.langPref()) ? 2 : 0;
+        choice(c, S.tr("اللغة", "Language"), langs[lp], () -> pick(S.tr("اللغة", "Language"),
+                langs, lp, i -> { S.put("lang", i == 1 ? "ar" : i == 2 ? "en" : "auto"); a.recreate(); }));
         choice(c, S.tr("السمة", "Theme"), new String[]{S.tr("حسب النظام", "System"), S.tr("فاتح", "Light"), S.tr("داكن", "Dark")}[S.theme()],
                 () -> pick(S.tr("السمة", "Theme"), new String[]{S.tr("حسب النظام", "System"), S.tr("فاتح", "Light"), S.tr("داكن", "Dark")}, S.theme(),
                         i -> { S.put("theme", i); S.applyTheme(); }));
@@ -60,7 +62,7 @@ public class SettingsUi {
                         .setNegativeButton(S.tr("إلغاء", "Cancel"), null).show());
 
         c = section(S.tr("حول", "About"));
-        choice(c, S.tr("نزّلها", "Nazzilha"), "1.1", () -> {});
+        choice(c, S.tr("نزّلها", "Nazzilha"), "1.2", () -> {});
         TextView note = new TextView(a);
         note.setText(S.tr("المحرك يتحدّث تلقائياً كل مرة تفتح التطبيق. حمّل فقط ما هو لك أو مسموح لك.", "The engine updates itself every time you open the app. Download only content that is yours or permitted."));
         note.setTextColor(a.getColor(R.color.text2)); note.setTextSize(13);

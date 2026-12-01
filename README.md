@@ -21,13 +21,19 @@
 
 ![Overview](docs/overview.png)
 
-## What's new in 1.1 · الجديد في 1.1
+## What's new in 1.2 · الجديد في 1.2
+
+- **Language follows the phone.** Arabic phones get Arabic and right-to-left, any other language gets English. You can still pick Arabic or English in Settings. · اللغة تتبع الهاتف: الهواتف العربية تحصل على العربية واتجاه اليمين لليسار، وأي لغة أخرى تحصل على الإنجليزية. ويمكنك اختيار العربية أو الإنجليزية من الإعدادات.
+- **Theme follows the system.** Dark or light switches on its own, even while the app is open. You can still choose System, Light or Dark in Settings. · المظهر يتبع النظام: الغامق أو الفاتح يتبدّل تلقائياً حتى والتطبيق مفتوح. ويمكنك اختيار النظام أو فاتح أو غامق من الإعدادات.
+- Everything else is the same as 1.1. · كل شيء آخر كما هو في 1.1.
+
+## What came in 1.1 · ما جاء في 1.1
 
 - **Browse and download from inside the app.** Top tabs with an icon and name: Search, YouTube, Music, TikTok, Facebook, Instagram, More. Each opens the site in the built-in browser with a download arrow on every video, plus a floating arrow on any page. · تصفّح ونزّل من داخل التطبيق: تبويبات علوية بأيقونة واسم، وسهم تنزيل على كل فيديو.
 - **Pick format and quality** after tapping an arrow: video qualities or MP3. The app remembers your last choice. · اختر الصيغة والجودة بعد الضغط على السهم، ويتذكّر التطبيق اختيارك الأخير.
 - **New home page:** a big centered bar. Type to search YouTube or paste a link. · صفحة رئيسية جديدة بشريط كبير بالمنتصف: اكتب للبحث في يوتيوب أو الصق رابطاً.
 - **Violet look** in light and dark, new icon, themed dialogs and menus. · مظهر بنفسجي فاتح وغامق، أيقونة جديدة، ونوافذ وقوائم بنفس الألوان.
-- **Arabic by default** on every phone, English from Settings. · العربية افتراضياً على كل الهواتف، والإنجليزية من الإعدادات.
+- **Arabic and English** interface. · واجهة بالعربية والإنجليزية.
 - **One folder:** `Download/Nazzilha` with `Video`, `Audio` and `Images` inside. · مجلد واحد `Download/Nazzilha` وبداخله `Video` و`Audio` و`Images`.
 - **In-progress downloads** show at the top of the Play tab. · التنزيلات الجارية تظهر أعلى تبويب تشغيل.
 
@@ -41,7 +47,7 @@
 | 🎞️ | Pick the quality, or audio only (MP3) | اختر الجودة أو الصوت فقط (MP3) |
 | 🖼️ | Download photos. For multi-photo posts choose this one or all | تنزيل الصور. في المنشورات متعددة الصور اختر هذه الصورة أو الكل |
 | ▶️ | Play tab with a built-in player, share and delete, and downloads in progress | تبويب تشغيل بمشغّل مدمج ومشاركة وحذف والتنزيلات الجارية |
-| ⚙️ | Settings: language, theme, parallel downloads, speed limit, mobile-data toggle, notifications | الإعدادات: اللغة، المظهر، التنزيلات المتزامنة، حد السرعة، بيانات الجوال، الإشعارات |
+| ⚙️ | Settings: language (follows the phone by default), theme (follows the system by default), parallel downloads, speed limit, mobile-data toggle, notifications | الإعدادات: اللغة (تتبع الهاتف افتراضياً)، المظهر (يتبع النظام افتراضياً)، التنزيلات المتزامنة، حد السرعة، بيانات الجوال، الإشعارات |
 | 🌗 | Violet theme, light and dark | مظهر بنفسجي، فاتح وغامق |
 | 🔋 | Light on battery: 1 to 3 downloads at a time, no wake lock | خفيف على البطارية: من 1 إلى 3 تنزيلات معاً بدون قفل تشغيل |
 | 🔄 | The download engine updates silently every time you open the app | يتحدّث محرّك التنزيل بصمت عند كل فتح للتطبيق |
@@ -63,7 +69,7 @@ Files are saved under `Download/Nazzilha/Video`, `Download/Nazzilha/Audio` and `
 
 ## Install · التثبيت
 
-> Version 1.1 is signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.1. · الإصدار 1.1 موقّع بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.1.
+> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.2. If you have 1.1, 1.2 installs over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.2. وإذا كان 1.1 مثبتاً فـ 1.2 يُثبَّت فوقه.
 
 1. Download `Nazzilha.apk` from the [latest release](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
 2. Open it on the phone and allow "install from this source" when asked.
@@ -91,7 +97,7 @@ Needs JDK 17 and the Android SDK.
 gradle :app:assembleRelease
 ```
 
-Without your own `tanzeel.keystore` next to the project, the build is signed with the debug key. Release 1.1 was signed with its own key, which is not in this repository. To sign with your own key, create `tanzeel.keystore` (alias `tanzeel`) and set the `KS_PASS` environment variable.
+Without your own `tanzeel.keystore` next to the project, the build is signed with the debug key. Releases 1.1 and later were signed with its own key, which is not in this repository. To sign with your own key, create `tanzeel.keystore` (alias `tanzeel`) and set the `KS_PASS` environment variable.
 
 Package id: `com.abdo.tanzeel`.
 

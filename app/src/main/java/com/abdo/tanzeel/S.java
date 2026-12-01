@@ -20,7 +20,8 @@ public class S {
         p = app.getSharedPreferences("settings", Context.MODE_PRIVATE);
     }
 
-    static String lang() { return p.getString("lang", "ar"); }
+    static String lang() { return langOf(app); }
+    static String langPref() { return p.getString("lang", "auto"); }
     static boolean en() { return "en".equals(lang()); }
     static String tr(String ar, String en) { return en() ? en : ar; }
     static int theme() { return p.getInt("theme", 0); }           // 0 system, 1 light, 2 dark
@@ -35,7 +36,12 @@ public class S {
     static void put(String k, boolean v) { p.edit().putBoolean(k, v).apply(); }
     static void put(String k, String v) { p.edit().putString(k, v).apply(); }
 
-    static String langOf(Context c) { return c.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("lang", "ar"); }
+    static String langOf(Context c) {
+        String v = c.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("lang", "auto");
+        if ("ar".equals(v) || "en".equals(v)) return v;
+        String dev = android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage();
+        return "ar".equals(dev) ? "ar" : "en";
+    }
     static Context wrap(Context c) {
         Locale l = new Locale(langOf(c)); Locale.setDefault(l);
         Configuration cf = new Configuration(c.getResources().getConfiguration());
