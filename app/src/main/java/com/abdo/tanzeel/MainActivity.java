@@ -49,7 +49,6 @@ public class MainActivity extends BaseActivity {
     private Adapter adapter;
     private VideoInfo info;
     private String infoUrl;
-    private boolean autoPick;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -119,6 +118,8 @@ public class MainActivity extends BaseActivity {
         startActivityForResult(new Intent(this, LoginActivity.class).putExtra("url", url), 77);
     }
 
+    private int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
     private void buildTopTabs() {
         android.widget.LinearLayout row = findViewById(R.id.topTabs);
         float d = getResources().getDisplayMetrics().density;
@@ -135,14 +136,20 @@ public class MainActivity extends BaseActivity {
             final String[] x = t[i];
             android.widget.LinearLayout col = new android.widget.LinearLayout(this);
             col.setOrientation(android.widget.LinearLayout.VERTICAL); col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            col.setPadding((int) (14 * d), 0, (int) (14 * d), 0);
+            col.setPadding((int) (7 * d), 0, (int) (7 * d), 0);
+            col.setClipChildren(false);
+            col.setClipToPadding(false);
+            col.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             ImageView ic = new ImageView(this);
             ic.setImageResource(icons[i]); ic.setColorFilter(getColor(R.color.primary));
             ic.setPadding(0, (int) (6 * d), 0, 0);
-            col.addView(ic, new android.widget.LinearLayout.LayoutParams((int) (30 * d), (int) (30 * d)));
+            col.addView(ic, new android.widget.LinearLayout.LayoutParams((int) (28 * d), (int) (28 * d)));
             TextView tv = new TextView(this);
-            tv.setText(x[0]); tv.setTextSize(14); tv.setGravity(android.view.Gravity.CENTER);
+            tv.setText(x[0]); tv.setTextSize(12); tv.setGravity(android.view.Gravity.CENTER);
             tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tv.setSingleLine(true);
+            tv.setIncludeFontPadding(false);
             tv.setTextColor(i == 0 ? getColor(R.color.text) : getColor(R.color.text2));
             tv.setPadding(0, (int) (2 * d), 0, (int) (8 * d));
             View ul = new View(this);
@@ -153,8 +160,10 @@ public class MainActivity extends BaseActivity {
                 else if (x[1].equals("more")) {
                     androidx.appcompat.widget.PopupMenu pm = new androidx.appcompat.widget.PopupMenu(this, v);
                     String[][] mm = {{S.tr("سناب شات", "Snapchat"), "https://www.snapchat.com/"}, {"X", "https://x.com/"}, {"Reddit", "https://www.reddit.com/"}, {"Pinterest", "https://www.pinterest.com/"}, {"Vimeo", "https://vimeo.com/"}, {"Dailymotion", "https://www.dailymotion.com/"}};
+                    int[] marks = {R.drawable.ic_t_snapchat, R.drawable.ic_t_x, R.drawable.ic_t_reddit,
+                            R.drawable.ic_t_pinterest, R.drawable.ic_t_vimeo, R.drawable.ic_t_dailymotion};
                     pm.setForceShowIcon(true);
-                    for (int k = 0; k < mm.length; k++) { android.view.MenuItem mi0 = pm.getMenu().add(0, k, k, mm[k][0]); mi0.setIcon(R.drawable.ic_t_globe); mi0.setIconTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.primary))); }
+                    for (int k = 0; k < mm.length; k++) { android.view.MenuItem mi0 = pm.getMenu().add(0, k, k, mm[k][0]); mi0.setIcon(marks[k]); mi0.setIconTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.primary))); }
                     pm.setOnMenuItemClickListener(mi -> { openSite(mm[mi.getItemId()][1]); return true; });
                     pm.show();
                 } else openSite(x[1]);
@@ -216,6 +225,7 @@ public class MainActivity extends BaseActivity {
                     } catch (Throwable ignored) {}
                     throw t0;
                 }
+                Quality.remember(url, vi);
                 runOnUiThread(() -> showInfo(url, vi));
             } catch (Throwable t) {
                 runOnUiThread(() -> { progAnalyze.setVisibility(View.GONE); btnAnalyze.setEnabled(true); showError(Engine.friendly(t)); });
@@ -244,56 +254,12 @@ public class MainActivity extends BaseActivity {
         if (vi.getUploader() != null) meta = (vi.getUploader() + (meta.isEmpty() ? "" : "  •  " + meta));
         tvMeta.setText(meta);
         Images.load(vi.getThumbnail(), ivThumb);
-        TreeSet<Integer> hs = new TreeSet<>();
-        if (vi.getFormats() != null) for (VideoFormat f : vi.getFormats()) {
-            String vc = f.getVcodec();
-            if (f.getHeight() >= 144 && vc != null && !vc.equals("none")) hs.add(f.getHeight());
-        }
+        List<Quality.Opt> opts = Quality.buildOpts(vi);
         chips.removeAllViews();
-        List<Integer> desc = new ArrayList<>(hs.descendingSet());
-        if (desc.size() > 6) desc = desc.subList(0, 6);
-        int checked = -1;
-        for (int h : desc) {
-            Chip c = chip(S.tr("فيديو ", "Video ") + h + "p", h, false);
-            chips.addView(c);
-            if (checked < 0 && h <= 720) checked = c.getId();
-        }
-        if (desc.isEmpty()) {
-            Chip c = chip(getString(R.string.best), 0, false);
-            chips.addView(c); checked = c.getId();
-        }
-        Chip a = chip(getString(R.string.audio_mp3), -1, true);
-        chips.addView(a);
-        if (checked < 0) checked = chips.getChildAt(0).getId();
-        int lastH = S.p.getInt("last_h", -9);
-        if (lastH != -9) {
-            int best = -1, bd = Integer.MAX_VALUE;
-            for (int i = 0; i < chips.getChildCount(); i++) {
-                int[] tg = (int[]) chips.getChildAt(i).getTag();
-                if (lastH == -1 ? tg[1] == 1 : (tg[1] == 0 && tg[0] > 0 && Math.abs(tg[0] - lastH) < bd)) { best = chips.getChildAt(i).getId(); bd = lastH == -1 ? 0 : Math.abs(tg[0] - lastH); }
-            }
-            if (best >= 0) checked = best;
-        }
-        chips.check(checked);
+        for (Quality.Opt o : opts) chips.addView(chip(o.label, o.h, o.audio));
+        int sel = Quality.selFor(opts);
+        if (sel < chips.getChildCount()) chips.check(chips.getChildAt(sel).getId());
         resultBox.setVisibility(View.VISIBLE);
-        if (autoPick) { autoPick = false; showPicker(); }
-    }
-
-    /** Picker shown right after the arrow is tapped in the browser: video qualities, MP3 audio, last choice preselected. */
-    private void showPicker() {
-        int n = chips.getChildCount();
-        String[] names = new String[n]; int cur = 0;
-        for (int i = 0; i < n; i++) {
-            Chip c = (Chip) chips.getChildAt(i);
-            names[i] = c.getText().toString();
-            if (c.getId() == chips.getCheckedChipId()) cur = i;
-        }
-        final int[] sel = {cur};
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle(S.tr("اختر الصيغة والجودة", "Choose format and quality"))
-                .setSingleChoiceItems(names, cur, (dlg, w) -> sel[0] = w)
-                .setPositiveButton(S.tr("تنزيل", "Download"), (dlg, w) -> { chips.check(chips.getChildAt(sel[0]).getId()); startDownload(); })
-                .setNegativeButton(S.tr("إلغاء", "Cancel"), null).show();
     }
 
     private Chip chip(String text, int height, boolean audio) {
@@ -370,9 +336,7 @@ public class MainActivity extends BaseActivity {
             if (res == RESULT_OK && data != null && data.getStringExtra("url") != null) {
                 tab = 0;
                 ((com.google.android.material.bottomnavigation.BottomNavigationView) findViewById(R.id.bottomNav)).setSelectedItemId(R.id.nav_download);
-                etLink.setText(data.getStringExtra("url"));
-                autoPick = true;
-                analyze();
+                showError(null);
             } else if (tab == 2) settingsUi.build();
         }
     }

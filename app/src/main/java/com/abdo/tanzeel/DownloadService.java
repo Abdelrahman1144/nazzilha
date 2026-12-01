@@ -121,10 +121,12 @@ public class DownloadService extends Service {
             if (S.speedKb() > 0) r.addOption("-r", S.speedKb() + "K");
             r.addOption("-o", dir.getAbsolutePath() + "/%(title).80s.%(ext)s");
             if (it.audio) {
-                r.addOption("-f", "bestaudio/best");
-                r.addOption("-x");
-                r.addOption("--audio-format", "mp3");
-                r.addOption("--audio-quality", "0");
+                r.addOption("-f", it.m4a ? "ba[ext=m4a]/ba/b" : "bestaudio/best");
+                if (!it.m4a) {
+                    r.addOption("-x");
+                    r.addOption("--audio-format", "mp3");
+                    r.addOption("--audio-quality", "0");
+                }
             } else {
                 r.addOption("-f", it.fmt);
                 r.addOption("--merge-output-format", "mp4");

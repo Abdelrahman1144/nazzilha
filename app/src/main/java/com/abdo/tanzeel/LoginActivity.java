@@ -42,10 +42,34 @@ public class LoginActivity extends BaseActivity {
         + "c.appendChild(b);}}"
         + "add();setInterval(add,1200);})();";
 
+    /** TikTok's phone page fires its own app scheme (snssdk1233://) on every video and the WebView cannot open it,
+     *  so the TikTok tab only asks for the desktop page, which has no app links. */
+    private static final String DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+            + "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+
     private WebView web;
     private TextView address;
     private ProgressBar progress;
     private float d;
+    private String phoneUa;
+
+    /** Picks the user agent for the page being opened: desktop for TikTok, the phone's own everywhere else. */
+    private void applyUa(String url) {
+        if (web == null || phoneUa == null) return;
+        String want = hostOf(url).endsWith("tiktok.com") ? DESKTOP_UA : phoneUa;
+        WebSettings s = web.getSettings();
+        if (!want.equals(s.getUserAgentString())) s.setUserAgentString(want);
+    }
+
+    static String hostOf(String url) {
+        if (url == null) return "";
+        try {
+            String h = java.net.URI.create(url).getHost();
+            return h == null ? "" : h.toLowerCase(java.util.Locale.ROOT);
+        } catch (Exception e) {
+            return "";
+        }
+    }
 
     private int dp(int v) { return (int) (v * d); }
 
@@ -140,18 +164,34 @@ public class LoginActivity extends BaseActivity {
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
-        ws.setUserAgentString(ws.getUserAgentString().replace("; wv", ""));
+        phoneUa = ws.getUserAgentString().replace("; wv", "");
+        ws.setUserAgentString(phoneUa);
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Object() {
-            @android.webkit.JavascriptInterface public void dl(String u) {
+            @android.webkit.JavascriptInterface public void dl(final String u) {
                 if (u == null || !u.startsWith("http")) return;
-                runOnUiThread(() -> { Cookies.export(LoginActivity.this); setResult(RESULT_OK, new android.content.Intent().putExtra("url", u)); finish(); });
+                // the sheet opens over this page; the page itself stays exactly where it is
+                runOnUiThread(() -> { Cookies.export(LoginActivity.this); Quality.show(LoginActivity.this, u); });
             }
         }, "Nazz");
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageStarted(WebView v, String url, Bitmap f) { setAddr(url); progress.setVisibility(View.VISIBLE); v.evaluateJavascript(INJECT, null); }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                if (url == null) return true;
+                String low = url.toLowerCase(java.util.Locale.ROOT);
+                if (low.startsWith("http://") || low.startsWith("https://")
+                        || low.startsWith("about:") || low.startsWith("blob:") || low.startsWith("data:")) {
+                    applyUa(url);
+                    return false;
+                }
+                // an app scheme (snssdk1233://, instagram://, fb://, intent://, market:// ...) is never handed to the WebView:
+                // open the web page it stands for, or ignore it, so the page never ends on ERR_UNKNOWN_URL_SCHEME
+                String target = Links.resolve(url);
+                if (target != null) { applyUa(target); v.loadUrl(target); }
+                return true;
+            }
+            @Override public void onPageStarted(WebView v, String url, Bitmap f) { applyUa(url); setAddr(url); progress.setVisibility(View.VISIBLE); v.evaluateJavascript(INJECT, null); }
             @Override public void onPageFinished(WebView v, String url) { setAddr(url); progress.setVisibility(View.INVISIBLE); v.evaluateJavascript(INJECT, null); }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -171,8 +211,7 @@ public class LoginActivity extends BaseActivity {
             String u = web.getUrl();
             if (u == null || !u.startsWith("http")) { Toast.makeText(this, S.tr("افتح صفحة فيها فيديو أو صورة أولاً", "Open a page with a video or photo first"), Toast.LENGTH_SHORT).show(); return; }
             Cookies.export(this);
-            setResult(RESULT_OK, new android.content.Intent().putExtra("url", u));
-            finish();
+            Quality.show(this, u);
         });
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(64), Gravity.BOTTOM | Gravity.END);
         fp.setMargins(dp(20), dp(20), dp(20), dp(20));
@@ -207,7 +246,9 @@ public class LoginActivity extends BaseActivity {
         root.addView(bar);
         setContentView(root);
         String u = getIntent().getStringExtra("url");
-        web.loadUrl(u == null ? "https://m.facebook.com/login" : u);
+        if (u == null) u = "https://m.facebook.com/login";
+        applyUa(u);
+        web.loadUrl(u);
     }
 
     private void setAddr(String url) {
