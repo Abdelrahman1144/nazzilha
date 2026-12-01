@@ -90,6 +90,8 @@ public class LoginActivity extends BaseActivity {
         + " var total=document.querySelectorAll('button[aria-label=\"download\"]').length;" + "\n"
         + " try{Nazz.arrows(total);}catch(e){}" + "\n"
         + "}" + "\n"
+        + "var TT=/(^|\\.)tiktok\\.com$/.test(location.hostname);" + "\n"
+        + "if(TT){hideBanners();setInterval(hideBanners,4000);return;}" + "\n"
         + "add();hideBanners();setInterval(function(){add();hideBanners();},1500);" + "\n"
         + "})();";
 
@@ -319,6 +321,16 @@ public class LoginActivity extends BaseActivity {
             String u = web.getUrl();
             if (u == null || !u.startsWith("http")) { Toast.makeText(this, S.tr("افتح صفحة فيها فيديو أو صورة أولاً", "Open a page with a video or photo first"), Toast.LENGTH_SHORT).show(); return; }
             Cookies.export(this);
+            if (hostOf(u).endsWith("tiktok.com") && !u.contains("/video/")) {
+                // the feed keeps one address: ask the page which video is on screen
+                web.evaluateJavascript("(function(){var best=null,bd=1e9,cy=innerHeight/2,as=document.querySelectorAll('a[href*=\"/video/\"]');"
+                        + "for(var i=0;i<as.length;i++){var r=as[i].getBoundingClientRect();var dd=Math.abs((r.top+r.bottom)/2-cy);if(dd<bd){bd=dd;best=as[i].href;}}"
+                        + "return best||'';})()", val -> {
+                    String f = val == null ? "" : val.replace("\"", "");
+                    Quality.show(this, f.startsWith("http") ? f : u);
+                });
+                return;
+            }
             Quality.show(this, u);
         });
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(64), Gravity.BOTTOM | Gravity.END);
