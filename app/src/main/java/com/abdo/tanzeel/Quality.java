@@ -49,6 +49,13 @@ final class Quality {
         Opt(String l, int hh, boolean a, boolean m) { label = l; h = hh; audio = a; m4a = m; }
     }
 
+    /** One caption track the video offers: language code, display name, and whether it is auto-generated. */
+    static final class Cap {
+        final String code, name;
+        final boolean auto;
+        Cap(String c, String n, boolean a) { code = c; name = n; auto = a; }
+    }
+
     /** What the sheet needs about a link, kept so reopening it is instant. */
     static final class Cached {
         String url, title, thumb;
@@ -58,6 +65,10 @@ final class Quality {
         Map<Integer, Long> videoSize = new HashMap<>();
         long audioSize, mp3Size;
         String infoJson;
+        List<Cap> caps;
+        /** Safety-net results from the web helper: direct file links by height, and one for audio. */
+        Map<Integer, String> direct;
+        String directAudio;
     }
 
     private static final LinkedHashMap<String, Cached> CACHE =
@@ -157,7 +168,54 @@ final class Quality {
         c.heights = desc;
         c.audioSize = audio;
         c.mp3Size = c.duration > 0 ? (long) c.duration * 160000L / 8 : 0;
+        c.caps = parseCaps(o);
         return c;
+    }
+
+    /**
+     * The video's caption tracks: manual subtitles first, then the original auto-generated track
+     * (the translated variants YouTube lists are left out; the original is the one marked "-orig").
+     */
+    private static List<Cap> parseCaps(org.json.JSONObject o) {
+        List<Cap> out = new ArrayList<>();
+        java.util.Set<String> manual = new java.util.HashSet<>();
+        org.json.JSONObject subs = o.optJSONObject("subtitles");
+        if (subs != null) {
+            List<String> keys = new ArrayList<>();
+            for (java.util.Iterator<String> it = subs.keys(); it.hasNext(); ) keys.add(it.next());
+            java.util.Collections.sort(keys);
+            for (String k : keys) {
+                manual.add(k);
+                out.add(new Cap(k, trackName(subs.optJSONArray(k), k), false));
+            }
+        }
+        org.json.JSONObject auto = o.optJSONObject("automatic_captions");
+        if (auto != null) {
+            List<String> keys = new ArrayList<>();
+            for (java.util.Iterator<String> it = auto.keys(); it.hasNext(); ) {
+                String k = it.next();
+                if (k.endsWith("-orig")) keys.add(k);
+            }
+            java.util.Collections.sort(keys);
+            for (String k : keys) {
+                String base = k.substring(0, k.length() - 5);
+                if (manual.contains(base)) continue;
+                String name = trackName(auto.optJSONArray(k), base);
+                if (name.endsWith(" (Original)")) name = name.substring(0, name.length() - 11);
+                out.add(new Cap(base, name + S.tr(" (تلقائية)", " (auto-generated)"), true));
+            }
+        }
+        return out.isEmpty() ? null : out;
+    }
+
+    private static String trackName(org.json.JSONArray tracks, String fallback) {
+        try {
+            if (tracks != null && tracks.length() > 0) {
+                String n = tracks.getJSONObject(0).optString("name", null);
+                if (n != null && !n.isEmpty()) return n;
+            }
+        } catch (Throwable ignored) {}
+        return fallback;
     }
 
     static void remember(String url, VideoInfo vi) {
@@ -185,6 +243,7 @@ final class Quality {
         Cached data;
         String selKey;
         boolean expanded;
+        int subFmt, subCap;
         long started;
         boolean slow;
         String error;
@@ -311,13 +370,107 @@ final class Quality {
             }
             s.content.addView(rowView(s, r, r.key.equals(s.selKey)));
         }
+        if (s.data.caps != null && !s.data.caps.isEmpty()) addSubs(s);
         s.content.addView(moreRow(s));
         s.download.setEnabled(true);
+    }
+
+    // ------------------------------------------------------------ subtitles
+
+    private static final String[] SUB_FMTS = {"srt", "vtt", "txt"};
+
+    /** The captions block: a format choice (SRT / VTT / TXT), a language choice, and its own download button. */
+    private static void addSubs(final Sheet s) {
+        View line = new View(s.act);
+        GradientDrawable lg = new GradientDrawable();
+        lg.setColor(s.color(R.color.text2));
+        line.setBackground(lg);
+        line.setAlpha(0.2f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, s.dp(1)));
+        lp.topMargin = s.dp(10);
+        s.content.addView(line, lp);
+
+        s.content.addView(header(s, S.tr("الترجمة", "Subtitles")));
+
+        LinearLayout pick = new LinearLayout(s.act);
+        pick.setOrientation(LinearLayout.HORIZONTAL);
+        pick.setPadding(0, s.dp(4), 0, 0);
+
+        final MaterialButton bf = outline(s, SUB_FMTS[s.subFmt].toUpperCase(Locale.US));
+        bf.setOnClickListener(v -> {
+            android.widget.PopupMenu pm = new android.widget.PopupMenu(s.act, bf);
+            for (int i = 0; i < SUB_FMTS.length; i++) pm.getMenu().add(0, i, i, SUB_FMTS[i].toUpperCase(Locale.US));
+            pm.setOnMenuItemClickListener(mi -> { s.subFmt = mi.getItemId(); bf.setText(SUB_FMTS[s.subFmt].toUpperCase(Locale.US)); return true; });
+            pm.show();
+        });
+        pick.addView(bf, new LinearLayout.LayoutParams(0, s.dp(44), 1f));
+
+        final MaterialButton bl = outline(s, s.data.caps.get(s.subCap).name);
+        bl.setOnClickListener(v -> {
+            android.widget.PopupMenu pm = new android.widget.PopupMenu(s.act, bl);
+            for (int i = 0; i < s.data.caps.size(); i++) pm.getMenu().add(0, i, i, s.data.caps.get(i).name);
+            pm.setOnMenuItemClickListener(mi -> { s.subCap = mi.getItemId(); bl.setText(s.data.caps.get(s.subCap).name); return true; });
+            pm.show();
+        });
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, s.dp(44), 2f);
+        blp.setMarginStart(s.dp(8));
+        pick.addView(bl, blp);
+        s.content.addView(pick);
+
+        MaterialButton bs = new MaterialButton(s.act, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        bs.setText(S.tr("تنزيل الترجمة", "Download subtitles"));
+        bs.setTextSize(15);
+        bs.setCornerRadius(s.dp(22));
+        bs.setTextColor(s.color(R.color.primary));
+        bs.setOnClickListener(v -> enqueueSubs(s));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, s.dp(46));
+        sp.topMargin = s.dp(8);
+        s.content.addView(bs, sp);
+    }
+
+    private static MaterialButton outline(Sheet s, String text) {
+        MaterialButton b = new MaterialButton(s.act, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        b.setText(text);
+        b.setTextSize(14);
+        b.setSingleLine(true);
+        b.setEllipsize(TextUtils.TruncateAt.END);
+        b.setCornerRadius(s.dp(22));
+        b.setTextColor(s.color(R.color.text));
+        return b;
+    }
+
+    /** Queues the chosen caption track as a file in the save folder. */
+    private static void enqueueSubs(Sheet s) {
+        Cached c = s.data;
+        if (c == null || c.caps == null || c.caps.isEmpty()) return;
+        Cap cap = c.caps.get(Math.min(s.subCap, c.caps.size() - 1));
+        String fmt = SUB_FMTS[s.subFmt];
+        Item it = new Item();
+        it.duration = c.duration;
+        it.id = UUID.randomUUID().toString().substring(0, 12);
+        it.url = c.url; it.title = c.title == null ? c.url : c.title;
+        it.thumb = c.thumb;
+        it.label = cap.name + " · " + fmt.toUpperCase(Locale.US);
+        it.subs = cap.code; it.subsAuto = cap.auto; it.subsFmt = fmt;
+        it.infoJson = c.infoJson;
+        it.status = Item.QUEUED; it.created = System.currentTimeMillis();
+        Cookies.export(s.act);
+        Store.add(it);
+        DownloadService.start(s.act, it.id);
+        Toast.makeText(s.act, S.tr("بدأ التنزيل", "Download started"), Toast.LENGTH_SHORT).show();
+        if (s.dialog != null) s.dialog.dismiss();
+        if (s.act instanceof LoginActivity) ((LoginActivity) s.act).downloaded();
     }
 
     private static List<Row> rows(Cached c, boolean expanded) {
         List<Row> out = new ArrayList<>();
         String music = S.tr("صوت", "Music"), video = S.tr("فيديو", "Video");
+        if (c.direct != null) {
+            // the web helper's safety net: plain ready-made files, nothing to merge
+            for (int h : c.heights) out.add(new Row(video, "v:" + h, h + "p", null, false, false, h));
+            if (c.directAudio != null) out.add(new Row(music, "a_m4a", S.tr("صوت فقط", "Audio only"), null, true, true, -1));
+            return out;
+        }
         out.add(new Row(music, "a_m4a", S.tr("سريع", "Fast"), size(c.audioSize), true, true, -1));
         out.add(new Row(music, "a_mp3", S.tr("MP3 كلاسيك", "Classic MP3"), size(c.mp3Size), true, false, -1));
         if (!c.heights.isEmpty()) {
@@ -615,6 +768,14 @@ final class Quality {
                     Thread.sleep(1200);
                 }
             }
+            if (out == null && yt) {
+                // every on-device way failed: the web helper is the last safety net
+                Cached net = webSave(c, url);
+                if (net != null) {
+                    synchronized (CACHE) { CACHE.put(url, net); }
+                    return net;
+                }
+            }
             if (out == null) throw last instanceof Exception ? (Exception) last : new Exception(last);
             String json = firstJson(out);
             if (json == null) throw new Exception(S.tr("لم يرجع المحرك بيانات عن هذا الرابط.", "The engine returned no data for this link."));
@@ -666,35 +827,67 @@ final class Quality {
                     return new int[]{mode};
                 });
             }
+            // The first full answer wins. A thin answer (only 360p, as YouTube sends when it wants a proof
+            // token) does not: the other way that is already running gets its chance, and then the rest.
+            String best = null;
+            int bestScore = -1, bestMode = -1;
             for (int i = 0; i < 2; i++) {
                 try {
                     int mode = cs.take().get()[0];
-                    pr.edit().putInt("ytmode", mode).apply();
                     String o = outs.get(mode);
-                    // the other request keeps running in the background; it is simply not waited for
-                    return o;
+                    int sc = richness(o);
+                    if (sc >= 2) {
+                        pr.edit().putInt("ytmode", mode).apply();
+                        return o;
+                    }
+                    if (sc > bestScore) { best = o; bestScore = sc; bestMode = mode; }
                 } catch (java.util.concurrent.ExecutionException e) {
                     last = e.getCause() == null ? e : e.getCause();
                 }
             }
+            for (int i = 2; i < order.size(); i++) {
+                int mode = order.get(i);
+                try {
+                    File d = new File(dir, "m" + mode);
+                    d.mkdirs();
+                    String o = runInfo(c, url, d, mode);
+                    int sc = richness(o);
+                    if (sc >= 2) {
+                        pr.edit().putInt("ytmode", mode).apply();
+                        return o;
+                    }
+                    if (sc > bestScore) { best = o; bestScore = sc; bestMode = mode; }
+                } catch (Throwable t) {
+                    last = t;
+                    if (!botRefusal(t)) break;
+                }
+            }
+            if (best != null) {
+                pr.edit().putInt("ytmode", bestMode).apply();
+                return best;
+            }
         } finally {
             ex.shutdown();
         }
-        if (last != null && !botRefusal(last)) throw last instanceof Exception ? (Exception) last : new Exception(last);
-        for (int i = 2; i < order.size(); i++) {
-            int mode = order.get(i);
-            try {
-                File d = new File(dir, "m" + mode);
-                d.mkdirs();
-                String o = runInfo(c, url, d, mode);
-                pr.edit().putInt("ytmode", mode).apply();
-                return o;
-            } catch (Throwable t) {
-                last = t;
-                if (!botRefusal(t)) break;
-            }
-        }
         throw last instanceof Exception ? (Exception) last : new Exception(last);
+    }
+
+    /**
+     * How complete an answer looks: 2 = several heights beyond 360p, 1 = at least one height beyond 360p,
+     * 0 = nothing or only 360p (what YouTube sends when it withholds formats behind a proof token).
+     */
+    private static int richness(String out) {
+        try {
+            String json = firstJson(out);
+            if (json == null) return 0;
+            Cached c = cachedFromJson("", json);
+            int max = 0;
+            for (int h : c.heights) max = Math.max(max, h);
+            if (c.heights.size() >= 2 && max > 360) return 2;
+            return max > 360 ? 1 : 0;
+        } catch (Throwable t) {
+            return 0;
+        }
     }
 
     private static String runInfo(Context c, String url, File dir, int mode) throws Exception {
@@ -709,8 +902,10 @@ final class Quality {
             r.addOption("--no-check-formats");   // do not fetch every format's manifest just to list formats
             if (youtube(url)) r.addOption("--extractor-args", "youtube:player_skip=webpage,configs");
         } else if (youtube(url)) {
-            if (mode == 2) r.addOption("--extractor-args", "youtube:player_client=android_vr,tv_simply");
-            else if (mode == 3) r.addOption("--extractor-args", "youtube:player_client=web_safari,mweb");
+            // YouTube asks most clients for a proof token now, and without it returns only 360p or links that
+            // refuse to download. These client sets answer without that token.
+            if (mode == 2) r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,tv_embedded,web_embedded");
+            else if (mode == 3) r.addOption("--extractor-args", "youtube:player_client=android_vr,android_sdkless");
             else if (mode == 4) cookies = false;  // saved cookies can be what gets flagged: try with none
         }
         r.addOption("-J");                       // one extraction, printed as json
@@ -733,7 +928,71 @@ final class Quality {
         return null;
     }
 
-    private static boolean youtube(String url) {
+    /**
+     * The last safety net when no on-device way works: a hidden web view runs a public download-helper
+     * page with the link, and its ready file links are offered instead. Best effort: the helper page can
+     * change, slow down or refuse, and then this simply returns null and the original error is shown.
+     */
+    private static Cached webSave(Context c, String url) {
+        try {
+            final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+            final WebSave.Result[] holder = new WebSave.Result[1];
+            new Handler(Looper.getMainLooper()).post(() ->
+                    WebSave.fetch(c.getApplicationContext(), url, r -> { holder[0] = r; latch.countDown(); }));
+            if (!latch.await(50, java.util.concurrent.TimeUnit.SECONDS)) return null;
+            WebSave.Result r = holder[0];
+            if (r == null || r.links.isEmpty()) return null;
+            Cached cached = new Cached();
+            cached.url = url;
+            cached.title = r.title == null || r.title.isEmpty() ? url : r.title;
+            cached.direct = new HashMap<>();
+            TreeSet<Integer> hs = new TreeSet<>();
+            for (WebSave.Link l : r.links) {
+                if (l.audio) {
+                    if (cached.directAudio == null) cached.directAudio = l.url;
+                } else if (l.height >= 144) {
+                    hs.add(l.height);
+                    cached.direct.put(l.height, l.url);
+                }
+            }
+            cached.heights = new ArrayList<>(hs.descendingSet());
+            cached.muxed.addAll(hs);   // the helper's files already contain sound
+            if (cached.heights.isEmpty() && cached.directAudio == null) return null;
+            return cached;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * A fresh analysis for a download that was refused: the proof-token-free ways are tried again and the
+     * new result replaces the one that failed. Returns the path of the saved json, or null.
+     */
+    static String reextract(Context c, String url) {
+        if (!youtube(url)) return null;
+        try {
+            Engine.ensure(c);
+            File dir = new File(c.getCacheDir(), "info");
+            dir.mkdirs();
+            for (int m : new int[]{2, 3, 0}) {
+                try {
+                    File d = new File(dir, "r" + m);
+                    d.mkdirs();
+                    String json = firstJson(runInfo(c, url, d, m));
+                    if (json == null) continue;
+                    File jf = new File(dir, "i" + Integer.toHexString(url.hashCode()) + ".json");
+                    java.io.FileWriter w = new java.io.FileWriter(jf);
+                    w.write(json);
+                    w.close();
+                    synchronized (CACHE) { CACHE.remove(url); }   // the next sheet open analyzes fresh too
+                    return jf.getAbsolutePath();
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    static boolean youtube(String url) {
         String u = url.toLowerCase(Locale.ROOT);
         return u.contains("youtube.com") || u.contains("youtu.be");
     }
@@ -766,6 +1025,11 @@ final class Quality {
         it.audio = chosen.audio; it.m4a = chosen.m4a;
         it.fmt = chosen.audio ? "bestaudio/best" : MainActivity.fmtFor(chosen.h);
         it.infoJson = c.infoJson;
+        if (c.direct != null) {
+            // the safety net's answer is a ready file link, not an extractor result
+            it.directUrl = chosen.audio ? c.directAudio : c.direct.get(chosen.h);
+            if (it.directUrl == null) return;
+        }
         it.status = Item.QUEUED; it.created = System.currentTimeMillis();
         Cookies.export(s.act);
         Store.add(it);

@@ -21,6 +21,14 @@
 
 ![Overview](docs/overview.png)
 
+## What's new in 1.9 · الجديد في 1.9
+
+- **All YouTube qualities are back.** YouTube now asks most apps for an extra proof before showing the full quality list, and without it returns only 360p — and even that file can refuse to download. The app now asks YouTube in the ways that answer fully without that proof, checks that the answer really carries all the qualities before using it, and keeps a thin answer only when nothing better answers. · **عادت كل جودات يوتيوب.** يطلب يوتيوب الآن من أغلب التطبيقات إثباتاً إضافياً قبل عرض قائمة الجودات الكاملة، وبدونه يعرض 360p فقط — وحتى هذا الملف قد يرفض التنزيل. التطبيق يسأل يوتيوب الآن بالطرق التي تجيب بالكامل دون ذلك الإثبات، ويتأكد أن الجواب يحمل كل الجودات قبل استخدامه، ولا يقبل جواباً ناقصاً إلا إذا لم يجب ما هو أفضل.
+- **Downloads heal themselves.** If a download is refused with the saved analysis, the app analyzes the link fresh in another way and tries the download again on its own, once, before ever showing you an error. · **التنزيل يعالج نفسه.** إذا رُفض التنزيل بالتحليل المحفوظ، يحلّل التطبيق الرابط من جديد بطريقة أخرى ويعيد التنزيل من تلقاء نفسه، مرة واحدة، قبل أن يعرض لك أي خطأ.
+- **Subtitles for YouTube.** The download sheet now has a Subtitles section when a video has captions: pick the format (SRT, VTT or TXT), pick the caption language from the ones the video offers, tap Download subtitles, and the file lands in Download/Nazzilha/Subtitles. TXT is clean readable text with no timings. · **ترجمة يوتيوب.** صارت ورقة التنزيل تعرض قسم "الترجمة" عندما تتوفر ترجمة للفيديو: اختر الصيغة (SRT أو VTT أو TXT)، واختر لغة الترجمة مما يعرضه الفيديو، واضغط "تنزيل الترجمة"، فيصل الملف إلى Download/Nazzilha/Subtitles. وصيغة TXT نص نظيف مقروء بلا توقيتات.
+- **A last safety net.** If every on-device way of reading a YouTube link fails, the app quietly asks a public download-helper page in the background (nothing appears on screen) and shows the ready file links it returns. This net depends on that outside page, so it can change or fail; it is only used when nothing else works. · **شبكة أمان أخيرة.** إذا فشلت كل طرق الجهاز في قراءة رابط يوتيوب، يسأل التطبيق بهدوء صفحة مساعدة عامة في الخلفية (لا يظهر شيء على الشاشة) ويعرض روابط الملفات الجاهزة التي ترجعها. هذه الشبكة تعتمد على صفحة خارجية فقد تتغير أو تفشل؛ وتُستخدم فقط عندما لا ينجح أي شيء آخر.
+- Everything else is the same as 1.8. · كل شيء آخر كما هو في 1.8.
+
 ## What's new in 1.8 · الجديد في 1.8
 
 - **Top tabs show their full names.** The tab row had been squeezing every tab to the width of its icon, which is why names were cut (Searc, YouTi, Facet). Each tab now gets a real width from its own label, the text is 15sp and the icons are larger. If all the tabs fit they share the width evenly; if not, the row scrolls sideways, and no name is ever cut. · **التبويبات العلوية تعرض أسماءها كاملة.** كان الصف يضغط كل تبويب إلى عرض أيقونته، ولهذا كانت الأسماء تُقطع (Searc وYouTi وFacet). الآن يأخذ كل تبويب عرضاً حقيقياً حسب اسمه، والخط 15sp والأيقونات أكبر. إذا اتسعت كل التبويبات تتقاسم العرض بالتساوي، وإلا يتحرك الصف جانبياً، ولا يُقطع أي اسم.
@@ -121,7 +129,7 @@ Files are saved under `Download/Nazzilha/Video`, `Download/Nazzilha/Audio` and `
 
 ## Install · التثبيت
 
-> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.8. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.8. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
+> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.9. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.9. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
 
 1. Download `Nazzilha.apk` from the [latest release](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
 2. Open it on the phone and allow "install from this source" when asked.

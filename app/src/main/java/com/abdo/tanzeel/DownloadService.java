@@ -119,39 +119,97 @@ public class DownloadService extends Service {
             Store.changed(true);
             dir.mkdirs();
             if (it.image) { runImages(it, dir); return; }
+            if (it.subs != null) { runSubs(it, dir); return; }
+            if (it.directUrl != null) { runDirect(it, dir); return; }
             Engine.ensure(this);
             if (it.status == Item.CANCELED) return;
-            Net.await(it.url, 6000);   // a cold start can begin before Android has a usable network
-            YoutubeDLRequest r = new YoutubeDLRequest(it.url);
-            r.addOption("--no-playlist");
-            r.addOption("--no-mtime");
-            r.addOption("--no-part");
-            r.addOption("--socket-timeout", "15");
-            r.addOption("--retries", "10");
-            // Keep the site's player code between runs: without a cache dir the library re-downloads it every time.
-            r.addOption("--cache-dir", Engine.cacheDir(this).getAbsolutePath());
-            Cookies.apply(this, r, dir);
-            // The picker already resolved this link: reuse that result instead of extracting it a second time.
-            boolean known = it.infoJson != null && new File(it.infoJson).exists();
-            if (known) r.addOption("--load-info-json", it.infoJson);
-            // Fetch split streams in parallel, and open several connections for a single stream: on a phone
-            // the round-trip time, not the bandwidth, is what makes a download feel slow.
-            r.addOption("--concurrent-fragments", "8");
-            r.addOption("--http-chunk-size", "10M");
-            if (S.speedKb() > 0) r.addOption("-r", S.speedKb() + "K");
-            r.addOption("-o", dir.getAbsolutePath() + "/%(title).80s.%(ext)s");
-            if (it.audio) {
-                r.addOption("-f", it.m4a ? "ba[ext=m4a]/ba/b" : "bestaudio/best");
-                if (!it.m4a) {
-                    r.addOption("-x");
-                    r.addOption("--audio-format", "mp3");
-                    r.addOption("--audio-quality", "0");
-                }
-            } else {
-                r.addOption("-f", it.fmt);
-                r.addOption("--merge-output-format", "mp4");
-            }
             final int[] seg = {0};
+            try {
+                exec(buildRequest(it, dir), it, seg);
+            } catch (Throwable t) {
+                if (it.status == Item.CANCELED || !retriable(t)) throw t;
+                // The saved analysis can hand the site a link it no longer honors: analyze fresh with the
+                // proof-token-free ways and try the download once more before giving up.
+                it.phase = S.tr("جاري إعادة المحاولة بطريقة أخرى", "Retrying another way");
+                it.progress = 0;
+                Store.changed(true);
+                deleteContents(dir);
+                String fresh = Quality.reextract(getApplicationContext(), it.url);
+                if (fresh == null) throw t;
+                it.infoJson = fresh;
+                seg[0] = 0;
+                exec(buildRequest(it, dir), it, seg);
+            }
+            if (it.status == Item.CANCELED) return;
+            File best = null;
+            File[] fs = dir.listFiles();
+            if (fs != null) for (File f : fs) {
+                String n = f.getName();
+                if (n.endsWith(".part") || n.endsWith(".ytdl")) continue;
+                if (best == null || f.length() > best.length()) best = f;
+            }
+            if (best == null) throw new Exception(S.tr("لم يتم العثور على الملف الناتج", "Output file not found"));
+            it.uri = saveMedia(best, it.audio);
+            it.progress = 100; it.status = Item.DONE;
+            notifyDone(it);
+        } catch (Throwable t) {
+            if (it.status != Item.CANCELED) { it.status = Item.FAILED; it.error = Engine.friendly(t); }
+        } finally {
+            if (slot) synchronized (lock) { running--; }
+            Engine.endWork();
+            deleteRec(dir);
+            Store.save();
+            Store.changed(true);
+        }
+    }
+
+    /** Errors worth one more attempt after a fresh analysis: a refused, expired or missing stream link. */
+    private static boolean retriable(Throwable t) {
+        String l = String.valueOf(t.getMessage()).toLowerCase(java.util.Locale.ROOT);
+        return l.contains("http error 403") || l.contains("http error 429") || l.contains("403: forbidden")
+                || l.contains("refused") || l.contains("requested format") || l.contains("format is not available");
+    }
+
+    private YoutubeDLRequest buildRequest(Item it, File dir) throws Exception {
+        Net.await(it.url, 6000);   // a cold start can begin before Android has a usable network
+        YoutubeDLRequest r = new YoutubeDLRequest(it.url);
+        r.addOption("--no-playlist");
+        r.addOption("--no-mtime");
+        r.addOption("--no-part");
+        r.addOption("--socket-timeout", "15");
+        r.addOption("--retries", "10");
+        // Keep the site's player code between runs: without a cache dir the library re-downloads it every time.
+        r.addOption("--cache-dir", Engine.cacheDir(this).getAbsolutePath());
+        Cookies.apply(this, r, dir);
+        // The picker already resolved this link: reuse that result instead of extracting it a second time.
+        boolean known = it.infoJson != null && new File(it.infoJson).exists();
+        if (known) {
+            r.addOption("--load-info-json", it.infoJson);
+        } else if (Quality.youtube(it.url)) {
+            // Fresh analysis at download time: ask the clients that do not need a proof token.
+            r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,tv_embedded,web_embedded");
+        }
+        // Fetch split streams in parallel, and open several connections for a single stream: on a phone
+        // the round-trip time, not the bandwidth, is what makes a download feel slow.
+        r.addOption("--concurrent-fragments", "8");
+        r.addOption("--http-chunk-size", "10M");
+        if (S.speedKb() > 0) r.addOption("-r", S.speedKb() + "K");
+        r.addOption("-o", dir.getAbsolutePath() + "/%(title).80s.%(ext)s");
+        if (it.audio) {
+            r.addOption("-f", it.m4a ? "ba[ext=m4a]/ba/b" : "bestaudio/best");
+            if (!it.m4a) {
+                r.addOption("-x");
+                r.addOption("--audio-format", "mp3");
+                r.addOption("--audio-quality", "0");
+            }
+        } else {
+            r.addOption("-f", it.fmt);
+            r.addOption("--merge-output-format", "mp4");
+        }
+        return r;
+    }
+
+    private void exec(YoutubeDLRequest r, final Item it, final int[] seg) throws Exception {
             YoutubeDL.getInstance().execute(r, it.id, (p, eta, line) -> {
                 if (p != null && p >= 0) {
                     // two streams (video then audio) each report 0-100; show one honest overall number
@@ -183,32 +241,152 @@ public class DownloadService extends Service {
                 }
                 return Unit.INSTANCE;
             });
-            if (it.status == Item.CANCELED) return;
-            File best = null;
-            File[] fs = dir.listFiles();
-            if (fs != null) for (File f : fs) {
-                String n = f.getName();
-                if (n.endsWith(".part") || n.endsWith(".ytdl")) continue;
-                if (best == null || f.length() > best.length()) best = f;
-            }
-            if (best == null) throw new Exception(S.tr("لم يتم العثور على الملف الناتج", "Output file not found"));
-            it.uri = saveMedia(best, it.audio);
-            it.progress = 100; it.status = Item.DONE;
-            if (S.notifDone()) {
-                Notification n = new Notification.Builder(this, CH_DONE).setSmallIcon(R.drawable.ic_stat)
-                        .setContentTitle(S.tr("اكتمل التنزيل", "Download complete")).setContentText(it.title)
-                        .setContentIntent(mainPi()).setAutoCancel(true).build();
-                getSystemService(NotificationManager.class).notify(1000 + (it.id.hashCode() & 0xffff), n);
-            }
-        } catch (Throwable t) {
-            if (it.status != Item.CANCELED) { it.status = Item.FAILED; it.error = Engine.friendly(t); }
-        } finally {
-            if (slot) synchronized (lock) { running--; }
-            Engine.endWork();
-            deleteRec(dir);
-            Store.save();
-            Store.changed(true);
+    }
+
+    /** A subtitle track as a file in the save folder: SRT or VTT as the site serves it, TXT cleaned to plain text. */
+    private void runSubs(Item it, File dir) throws Exception {
+        it.phase = S.tr("جاري تنزيل الترجمة", "Downloading subtitles");
+        Store.changed(false);
+        Engine.ensure(this);
+        if (it.status == Item.CANCELED) return;
+        Net.await(it.url, 6000);
+        YoutubeDLRequest r = new YoutubeDLRequest(it.url);
+        r.addOption("--no-playlist");
+        r.addOption("--skip-download");
+        r.addOption("--socket-timeout", "15");
+        r.addOption("--retries", "10");
+        r.addOption("--cache-dir", Engine.cacheDir(this).getAbsolutePath());
+        Cookies.apply(this, r, dir);
+        boolean known = it.infoJson != null && new File(it.infoJson).exists();
+        if (known) r.addOption("--load-info-json", it.infoJson);
+        else if (Quality.youtube(it.url)) r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,tv_embedded,web_embedded");
+        r.addOption(it.subsAuto ? "--write-auto-subs" : "--write-subs");
+        r.addOption("--sub-langs", it.subs);
+        r.addOption("--sub-format", "vtt/srv3/srv2/srv1/best");
+        if (!"txt".equals(it.subsFmt)) r.addOption("--convert-subs", it.subsFmt);
+        r.addOption("-o", dir.getAbsolutePath() + "/%(title).80s.%(ext)s");
+        YoutubeDL.getInstance().execute(r, it.id, (p, eta, line) -> {
+            if (p != null && p >= 0) it.progress = p;
+            Store.changed(false);
+            return Unit.INSTANCE;
+        });
+        if (it.status == Item.CANCELED) return;
+        File best = null;
+        File[] fs = dir.listFiles();
+        if (fs != null) for (File f : fs) {
+            String n = f.getName();
+            if (n.endsWith(".part") || n.endsWith(".ytdl")) continue;
+            if (best == null || f.length() > best.length()) best = f;
         }
+        if (best == null) throw new Exception(S.tr("لم يتم العثور على ملف الترجمة", "Subtitle file not found"));
+        if ("txt".equals(it.subsFmt)) best = subsToTxt(best);
+        it.uri = saveMediaTo(best, "Subtitles");
+        it.progress = 100; it.status = Item.DONE;
+        notifyDone(it);
+    }
+
+    /** Turns a subtitle file into plain readable text: no timings, no tags, no repeated rolling lines. */
+    private static File subsToTxt(File f) throws Exception {
+        java.util.List<String> lines = java.nio.file.Files.readAllLines(f.toPath(), java.nio.charset.StandardCharsets.UTF_8);
+        StringBuilder sb = new StringBuilder();
+        String prev = null;
+        java.util.regex.Pattern ts = java.util.regex.Pattern.compile(".*-->.*");
+        java.util.regex.Pattern tag = java.util.regex.Pattern.compile("<[^>]+>");
+        for (String raw : lines) {
+            String l = raw.trim();
+            if (l.isEmpty() || l.equalsIgnoreCase("WEBVTT") || ts.matcher(l).matches()) continue;
+            if (l.matches("^\\d+$")) continue;                        // srt cue numbers
+            l = tag.matcher(l).replaceAll("").trim();
+            if (l.isEmpty() || l.equals(prev)) continue;              // auto-captions repeat the rolling line
+            sb.append(l).append('\n');
+            prev = l;
+        }
+        String name = f.getName();
+        int dot = name.lastIndexOf('.');
+        File out = new File(f.getParentFile(), (dot > 0 ? name.substring(0, dot) : name) + ".txt");
+        java.nio.file.Files.write(out.toPath(), sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return out;
+    }
+
+    /** The safety net's download: a plain file fetch from a ready link, with the same progress and save flow. */
+    private void runDirect(Item it, File dir) throws Exception {
+        it.phase = S.tr("جاري التنزيل", "Downloading");
+        Store.changed(false);
+        String ext = it.audio ? "mp3" : "mp4";
+        String base = it.title == null ? "video" : it.title.replaceAll("[^\\p{L}\\p{N} _\\-]", "").trim();
+        if (base.length() > 80) base = base.substring(0, 80).trim();
+        if (base.isEmpty()) base = "video";
+        File out = new File(dir, base + "." + ext);
+        long done = 0, t0 = System.currentTimeMillis(), lastUp = 0;
+        java.net.HttpURLConnection cn = null;
+        try {
+            cn = openDirect(it.directUrl);
+            int code = cn.getResponseCode();
+            for (int hops = 0; code >= 300 && code < 400 && hops < 3; hops++) {
+                String loc = cn.getHeaderField("Location");
+                cn.disconnect();
+                if (loc == null) throw new Exception("HTTP " + code);
+                cn = openDirect(loc);
+                code = cn.getResponseCode();
+            }
+            if (code != 200 && code != 206) throw new Exception("HTTP " + code);
+            long total = cn.getContentLengthLong();
+            try (InputStream in = cn.getInputStream(); OutputStream os = new java.io.FileOutputStream(out)) {
+                byte[] buf = new byte[256 * 1024];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    if (it.status == Item.CANCELED) return;
+                    os.write(buf, 0, n);
+                    done += n;
+                    long now = System.currentTimeMillis();
+                    if (total > 0) it.progress = Math.min(99f, 100f * done / total);
+                    if (now - lastUp > 700) {
+                        lastUp = now;
+                        long dt = now - t0;
+                        if (dt > 0) it.speed = speedText(done * 1000 / dt);
+                        Store.changed(false);
+                        if (S.notifProgress() && now - lastNotif > 2000) {
+                            lastNotif = now;
+                            getSystemService(NotificationManager.class).notify(1, notif(it.title + "  " + (int) it.progress + "%", (int) it.progress));
+                        }
+                    }
+                }
+            }
+        } finally {
+            if (cn != null) cn.disconnect();
+        }
+        if (it.status == Item.CANCELED) return;
+        if (done <= 0) throw new Exception(S.tr("تعذّر التنزيل", "Could not download"));
+        it.uri = saveMedia(out, it.audio);
+        it.progress = 100; it.status = Item.DONE;
+        notifyDone(it);
+    }
+
+    private static java.net.HttpURLConnection openDirect(String url) throws Exception {
+        java.net.HttpURLConnection cn = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+        cn.setConnectTimeout(15000);
+        cn.setReadTimeout(30000);
+        cn.setInstanceFollowRedirects(false);
+        cn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36");
+        return cn;
+    }
+
+    private static String speedText(long bps) {
+        if (bps >= 1048576) return String.format(java.util.Locale.US, "%.1f MB/s", bps / 1048576.0);
+        return String.format(java.util.Locale.US, "%.0f KB/s", bps / 1024.0);
+    }
+
+    private void notifyDone(Item it) {
+        if (!S.notifDone()) return;
+        Notification n = new Notification.Builder(this, CH_DONE).setSmallIcon(R.drawable.ic_stat)
+                .setContentTitle(S.tr("اكتمل التنزيل", "Download complete")).setContentText(it.title)
+                .setContentIntent(mainPi()).setAutoCancel(true).build();
+        getSystemService(NotificationManager.class).notify(1000 + (it.id.hashCode() & 0xffff), n);
+    }
+
+    private static void deleteContents(File dir) {
+        File[] fs = dir.listFiles();
+        if (fs != null) for (File f : fs) deleteRec(f);
     }
 
     private void runImages(Item it, File dir) throws Exception {
@@ -224,17 +402,16 @@ public class DownloadService extends Service {
         }
         it.uri = first;
         it.progress = 100; it.status = Item.DONE;
-        if (S.notifDone()) {
-            Notification n = new Notification.Builder(this, CH_DONE).setSmallIcon(R.drawable.ic_stat)
-                    .setContentTitle(S.tr("اكتمل التنزيل", "Download complete")).setContentText(it.title)
-                    .setContentIntent(mainPi()).setAutoCancel(true).build();
-            getSystemService(NotificationManager.class).notify(1000 + (it.id.hashCode() & 0xffff), n);
-        }
+        notifyDone(it);
     }
 
     private String saveMedia(File f, boolean audio) throws Exception { return saveMedia(f, audio, false); }
 
     private String saveMedia(File f, boolean audio, boolean image) throws Exception {
+        return saveMediaTo(f, image ? "Images" : audio ? "Audio" : "Video");
+    }
+
+    private String saveMediaTo(File f, String folder) throws Exception {
         String name = f.getName();
         String ext = name.contains(".") ? name.substring(name.lastIndexOf('.') + 1).toLowerCase() : "";
         String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext);
@@ -245,7 +422,7 @@ public class DownloadService extends Service {
         v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
         Uri coll;
         coll = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
-        v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Nazzilha/" + (image ? "Images" : audio ? "Audio" : "Video"));
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Nazzilha/" + folder);
         v.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri uri = cr.insert(coll, v);
         if (uri == null) throw new Exception(S.tr("تعذّر الحفظ", "Could not save the file"));
