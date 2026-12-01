@@ -62,12 +62,27 @@ public class SettingsUi {
                         .setNegativeButton(S.tr("إلغاء", "Cancel"), null).show());
 
         c = section(S.tr("حول", "About"));
-        choice(c, S.tr("نزّلها", "Nazzilha"), "1.4", () -> {});
+        String ver = "?";
+        try {
+            android.content.pm.PackageInfo pi = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
+            ver = pi.versionName + " (" + pi.getLongVersionCode() + ")";
+        } catch (Throwable ignored) {}
+        choice(c, S.tr("نزّلها", "Nazzilha"), ver, () -> {});
         TextView note = new TextView(a);
         note.setText(S.tr("المحرك يتحدّث تلقائياً كل مرة تفتح التطبيق. حمّل فقط ما هو لك أو مسموح لك.", "The engine updates itself every time you open the app. Download only content that is yours or permitted."));
         note.setTextColor(a.getColor(R.color.text2)); note.setTextSize(13);
         note.setPadding(dp(24), dp(12), dp(24), dp(8));
         box.addView(note);
+
+        TextView credit = new TextView(a);
+        String name = "AbdElrahman ♥";
+        android.text.SpannableString cs = new android.text.SpannableString(name);
+        cs.setSpan(new android.text.style.ForegroundColorSpan(0xFFE53935), name.length() - 1, name.length(), 0);
+        credit.setText(cs);
+        credit.setTextColor(a.getColor(R.color.text2)); credit.setTextSize(14);
+        credit.setGravity(Gravity.CENTER);
+        credit.setPadding(dp(24), dp(20), dp(24), dp(28));
+        box.addView(credit);
     }
 
     private LinearLayout section(String title) {
