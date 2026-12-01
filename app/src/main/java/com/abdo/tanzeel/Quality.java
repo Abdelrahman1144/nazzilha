@@ -1,8 +1,12 @@
 package com.abdo.tanzeel;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -28,6 +32,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.concurrent.FutureTask;
 
 /**
  * The "Download video as" sheet: a bottom sheet that rises over the page the person is on, so nothing
@@ -180,6 +185,12 @@ final class Quality {
         Cached data;
         String selKey;
         boolean expanded;
+        long started;
+        boolean slow;
+        String error;
+        TextView loading;
+        MaterialButton retry;
+        Handler ticker;
         float d;
         int dp(int v) { return (int) (v * d); }
         int color(int id) { return act.getColor(id); }
@@ -240,6 +251,7 @@ final class Quality {
         s.dialog = new BottomSheetDialog(act);
         s.dialog.setContentView(root);
         s.dialog.show();
+        s.dialog.setOnDismissListener(dg -> stopTicker(s));
 
         Cached c;
         synchronized (CACHE) { c = CACHE.get(url); }
@@ -260,17 +272,32 @@ final class Quality {
             LinearLayout row = new LinearLayout(s.act);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(s.dp(4), s.dp(30), s.dp(4), s.dp(30));
+            row.setPadding(s.dp(4), s.dp(26), s.dp(4), s.dp(26));
             ProgressBar pb = new ProgressBar(s.act);
             pb.setIndeterminate(true);
             row.addView(pb, new LinearLayout.LayoutParams(s.dp(26), s.dp(26)));
-            TextView t = new TextView(s.act);
-            t.setText(S.tr("جاري التحليل...", "Analyzing..."));
-            t.setTextColor(s.color(R.color.text2));
-            t.setTextSize(15);
-            t.setPadding(s.dp(14), 0, 0, 0);
-            row.addView(t);
+            s.loading = new TextView(s.act);
+            s.loading.setText(loadingText(s));
+            s.loading.setTextColor(s.color(s.error == null ? R.color.text2 : R.color.primary));
+            s.loading.setTextSize(15);
+            s.loading.setPadding(s.dp(14), 0, 0, 0);
+            row.addView(s.loading, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             s.content.addView(row);
+
+            // after twenty seconds the wait is worth an escape hatch
+            s.retry = new MaterialButton(s.act, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
+            s.retry.setText(S.tr("إعادة المحاولة", "Retry"));
+            s.retry.setCornerRadius(s.dp(22));
+            s.retry.setTextColor(s.color(R.color.primary));
+            s.retry.setVisibility(s.error != null || s.slow ? View.VISIBLE : View.GONE);
+            s.retry.setOnClickListener(v -> {
+                s.error = null; s.slow = false; s.started = System.currentTimeMillis();
+                render(s);
+                extract(s);
+            });
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, s.dp(44));
+            rp.gravity = Gravity.END;
+            s.content.addView(s.retry, rp);
             s.download.setEnabled(false);
             return;
         }
@@ -462,60 +489,189 @@ final class Quality {
         return "a_mp3";
     }
 
-    /** Extracts in the background and fills the open sheet; the result is cached for the next open. */
+    /** Fills the open sheet from one shared extraction; the result is cached for the next open. */
     private static void extract(final Sheet s) {
+        final Context ctx = s.act.getApplicationContext();
+        if (s.started <= 0) s.started = System.currentTimeMillis();
+        startTicker(s);
         new Thread(() -> {
             try {
-                Engine.ensure(s.act);
-                YoutubeDLRequest r = new YoutubeDLRequest(s.url);
-                r.addOption("--no-playlist");
-                r.addOption("--no-warnings");
-                r.addOption("-J");                  // one extraction, printed as json
-                r.addOption("--skip-download");
-                File dir = new File(s.act.getCacheDir(), "info");
-                Cookies.export(s.act);
-                Cookies.apply(s.act, r, dir);
-                String json = null;
-                try {
-                    com.yausername.youtubedl_android.YoutubeDLResponse resp =
-                            YoutubeDL.getInstance().execute(r, "info_" + Integer.toHexString(s.url.hashCode()));
-                    json = resp.getOut();
-                } catch (Throwable ignored) { }
-                Cached c = null;
-                if (json != null && json.trim().startsWith("{")) {
-                    try { c = cachedFromJson(s.url, json.trim()); } catch (Throwable ignored) { }
-                }
-                if (c == null) {
-                    YoutubeDLRequest r2 = new YoutubeDLRequest(s.url);
-                    r2.addOption("--no-playlist");
-                    r2.addOption("--no-warnings");
-                    Cookies.apply(s.act, r2, dir);
-                    c = cached(s.url, YoutubeDL.getInstance().getInfo(r2));
-                } else {
-                    try {
-                        dir.mkdirs();
-                        File jf = new File(dir, "i" + Integer.toHexString(s.url.hashCode()) + ".json");
-                        java.io.FileWriter w = new java.io.FileWriter(jf);
-                        w.write(json.trim());
-                        w.close();
-                        c.infoJson = jf.getAbsolutePath();
-                    } catch (Throwable ignored) { }
-                }
-                synchronized (CACHE) { CACHE.put(s.url, c); }
-                final Cached done = c;
+                final Cached c = resolve(ctx, s.url);
                 s.act.runOnUiThread(() -> {
+                    stopTicker(s);
                     if (s.dialog == null || !s.dialog.isShowing()) return;
-                    s.data = done;
-                    s.selKey = defaultKey(done);
+                    s.error = null; s.slow = false;
+                    s.data = c;
+                    s.selKey = defaultKey(c);
                     render(s);
                 });
             } catch (final Throwable t) {
+                final String msg = Engine.friendly(t);
                 s.act.runOnUiThread(() -> {
-                    if (s.dialog != null && s.dialog.isShowing()) s.dialog.dismiss();
-                    Toast.makeText(s.act, Engine.friendly(t), Toast.LENGTH_LONG).show();
+                    stopTicker(s);
+                    if (s.dialog == null || !s.dialog.isShowing()) return;
+                    s.error = msg; s.slow = false; s.started = System.currentTimeMillis();
+                    render(s);
                 });
             }
         }).start();
+    }
+
+    private static String loadingText(Sheet s) {
+        if (s.error != null) return s.error;
+        long sec = s.started > 0 ? (System.currentTimeMillis() - s.started) / 1000 : 0;
+        return S.tr("جاري التحليل... ", "Analyzing... ") + sec + S.tr(" ث", "s");
+    }
+
+    /** Keeps the seconds moving so a wait that is real is also visible, and offers a way out after 20 s. */
+    private static void startTicker(final Sheet s) {
+        stopTicker(s);
+        final Handler h = new Handler(Looper.getMainLooper());
+        s.ticker = h;
+        h.post(new Runnable() {
+            @Override public void run() {
+                if (s.dialog == null || !s.dialog.isShowing() || s.data != null) return;
+                long sec = s.started > 0 ? (System.currentTimeMillis() - s.started) / 1000 : 0;
+                if (s.loading != null) s.loading.setText(loadingText(s));
+                if (sec >= 20 && !s.slow) { s.slow = true; render(s); }
+                h.postDelayed(this, 1000);
+            }
+        });
+    }
+
+    private static void stopTicker(Sheet s) {
+        if (s.ticker != null) { s.ticker.removeCallbacksAndMessages(null); s.ticker = null; }
+    }
+
+    // ------------------------------------------------- one extraction per link, shared
+
+    private static final Map<String, FutureTask<Cached>> INFLIGHT = new HashMap<>();
+
+    /**
+     * Resolves a video page in the background as soon as the browser lands on it, so the sheet usually
+     * opens already filled instead of starting a wait.
+     */
+    static void prefetch(final Context c, final String url) {
+        if (c == null || url == null || !videoPage(url)) return;
+        synchronized (CACHE) { if (CACHE.containsKey(url)) return; }
+        if (Store.hasActive()) return;              // never compete with a download that is already running
+        final Context app = c.getApplicationContext();
+        new Thread(() -> { try { resolve(app, url); } catch (Throwable ignored) {} }, "nazz-prefetch").start();
+    }
+
+    /** The formats of a link: from the cache, or from one extraction shared by everyone asking for it. */
+    private static Cached resolve(Context c, String url) throws Exception {
+        synchronized (CACHE) {
+            Cached hit = CACHE.get(url);
+            if (hit != null) return hit;
+        }
+        FutureTask<Cached> t;
+        synchronized (INFLIGHT) {
+            t = INFLIGHT.get(url);
+            if (t == null) {
+                t = new FutureTask<>(() -> extractBlocking(c, url));
+                INFLIGHT.put(url, t);
+                new Thread(t, "nazz-extract").start();
+            }
+        }
+        try {
+            return t.get();
+        } catch (java.util.concurrent.ExecutionException e) {
+            Throwable cause = e.getCause();
+            throw cause instanceof Exception ? (Exception) cause : e;
+        } finally {
+            synchronized (INFLIGHT) { if (INFLIGHT.get(url) == t) INFLIGHT.remove(url); }
+        }
+    }
+
+    /** One lean extractor call: a single video, no format checks, and the site's player code kept on disk. */
+    private static Cached extractBlocking(Context c, String url) throws Exception {
+        Engine.beginWork();
+        try {
+            Engine.ensure(c);
+            Net.await(url, 6000);          // let the radio and Android's DNS settle on a cold start
+            File dir = new File(c.getCacheDir(), "info");
+            dir.mkdirs();
+            String out = null;
+            Throwable last = null;
+            for (int attempt = 0; attempt < 2; attempt++) {
+                try {
+                    // the first try is the short request; the second is the plain one, which also covers a
+                    // site that refuses the short request
+                    out = runInfo(c, url, dir, attempt == 0);
+                    break;
+                } catch (Throwable t) {
+                    last = t;
+                    if (!Net.transientError(t)) break;
+                    Net.await(url, 5000);
+                    Thread.sleep(1200);
+                }
+            }
+            if (out == null) throw last instanceof Exception ? (Exception) last : new Exception(last);
+            String json = firstJson(out);
+            if (json == null) throw new Exception(S.tr("لم يرجع المحرك بيانات عن هذا الرابط.", "The engine returned no data for this link."));
+            Cached r = cachedFromJson(url, json);
+            try {
+                File jf = new File(dir, "i" + Integer.toHexString(url.hashCode()) + ".json");
+                java.io.FileWriter w = new java.io.FileWriter(jf);
+                w.write(json);
+                w.close();
+                r.infoJson = jf.getAbsolutePath();
+            } catch (Throwable ignored) { }
+            synchronized (CACHE) { CACHE.put(url, r); }
+            return r;
+        } finally {
+            Engine.endWork();
+        }
+    }
+
+    private static String runInfo(Context c, String url, File dir, boolean lean) throws Exception {
+        YoutubeDLRequest r = new YoutubeDLRequest(url);
+        r.addOption("--no-playlist");
+        r.addOption("--no-warnings");
+        r.addOption("--socket-timeout", "10");
+        // keeps the player code between runs; the library otherwise re-downloads it on every single call
+        r.addOption("--cache-dir", Engine.cacheDir(c).getAbsolutePath());
+        if (lean) {
+            r.addOption("--no-check-formats");   // do not fetch every format's manifest just to list formats
+            if (youtube(url)) r.addOption("--extractor-args", "youtube:player_skip=webpage,configs");
+        }
+        r.addOption("-J");                       // one extraction, printed as json
+        r.addOption("--skip-download");
+        Cookies.apply(c, r, dir);
+        return YoutubeDL.getInstance().execute(r, "info_" + Integer.toHexString(url.hashCode())).getOut();
+    }
+
+    /** The json object the extractor printed, skipping any other lines it may have written. */
+    private static String firstJson(String out) {
+        if (out == null) return null;
+        String s = out.trim();
+        if (s.startsWith("{")) return s;
+        int i = s.indexOf("\n{");
+        while (i >= 0) {
+            String cand = s.substring(i + 1).trim();
+            if (cand.startsWith("{")) return cand;
+            i = s.indexOf("\n{", i + 1);
+        }
+        return null;
+    }
+
+    private static boolean youtube(String url) {
+        String u = url.toLowerCase(Locale.ROOT);
+        return u.contains("youtube.com") || u.contains("youtu.be");
+    }
+
+    /** Pages whose formats are worth resolving before the person taps download. */
+    static boolean videoPage(String url) {
+        String u = url.toLowerCase(Locale.ROOT);
+        if (!u.startsWith("http")) return false;
+        if (u.contains("youtube.com/watch") || u.contains("youtube.com/shorts") || u.contains("youtu.be/")) return true;
+        if (u.contains("tiktok.com/") && (u.contains("/video/") || u.contains("/v/"))) return true;
+        if (u.contains("instagram.com/") && (u.contains("/reel/") || u.contains("/p/"))) return true;
+        if (u.contains("facebook.com/") && (u.contains("/videos/") || u.contains("/watch"))) return true;
+        if (u.contains("snapchat.com/") && (u.contains("/spotlight") || u.contains("/story"))) return true;
+        if (u.contains("x.com/") || u.contains("twitter.com/")) return u.contains("/status/");
+        return false;
     }
 
     /** Queues the chosen row. Nothing else on screen changes. */
@@ -540,5 +696,7 @@ final class Quality {
         S.put("last_h", chosen.audio ? (chosen.m4a ? -2 : -1) : chosen.h);
         Toast.makeText(s.act, S.tr("بدأ التنزيل", "Download started"), Toast.LENGTH_SHORT).show();
         if (s.dialog != null) s.dialog.dismiss();
+        // He stays on the page: a short violet bar says the download started and offers the way to it.
+        if (s.act instanceof LoginActivity) ((LoginActivity) s.act).downloaded();
     }
 }

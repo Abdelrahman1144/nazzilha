@@ -25,6 +25,9 @@ import kotlin.Unit;
 
 public class DownloadService extends Service {
     static final String CH = "dl", CH_DONE = "done";
+    /** "at 1.20MiB/s" in the extractor's progress line, shown while the download runs. */
+    private static final java.util.regex.Pattern SPEED =
+            java.util.regex.Pattern.compile("at\\s+([0-9.]+\\s*[KMG]i?B/s)", java.util.regex.Pattern.CASE_INSENSITIVE);
     private ExecutorService pool;
     private final Object lock = new Object();
     private int running = 0;
@@ -104,27 +107,37 @@ public class DownloadService extends Service {
     private void run(Item it) {
         File dir = new File(getCacheDir(), "dl/" + it.id);
         boolean slot = false;
+        Engine.beginWork();
         try {
             slot = acquireSlot(it);
             if (!slot) return;
             if (it.status == Item.CANCELED) return;
             it.status = Item.RUNNING; it.progress = 0; it.error = null;
             it.phase = S.tr("جاري التجهيز", "Preparing");
+            it.started = System.currentTimeMillis();
+            it.speed = null;
             Store.changed(true);
             dir.mkdirs();
             if (it.image) { runImages(it, dir); return; }
             Engine.ensure(this);
             if (it.status == Item.CANCELED) return;
+            Net.await(it.url, 6000);   // a cold start can begin before Android has a usable network
             YoutubeDLRequest r = new YoutubeDLRequest(it.url);
             r.addOption("--no-playlist");
             r.addOption("--no-mtime");
             r.addOption("--no-part");
+            r.addOption("--socket-timeout", "15");
+            r.addOption("--retries", "10");
+            // Keep the site's player code between runs: without a cache dir the library re-downloads it every time.
+            r.addOption("--cache-dir", Engine.cacheDir(this).getAbsolutePath());
             Cookies.apply(this, r, dir);
             // The picker already resolved this link: reuse that result instead of extracting it a second time.
             boolean known = it.infoJson != null && new File(it.infoJson).exists();
             if (known) r.addOption("--load-info-json", it.infoJson);
-            // Fetch fragmented streams in parallel; high resolutions are split into many fragments.
-            r.addOption("--concurrent-fragments", "4");
+            // Fetch split streams in parallel, and open several connections for a single stream: on a phone
+            // the round-trip time, not the bandwidth, is what makes a download feel slow.
+            r.addOption("--concurrent-fragments", "8");
+            r.addOption("--http-chunk-size", "10M");
             if (S.speedKb() > 0) r.addOption("-r", S.speedKb() + "K");
             r.addOption("-o", dir.getAbsolutePath() + "/%(title).80s.%(ext)s");
             if (it.audio) {
@@ -147,11 +160,17 @@ public class DownloadService extends Service {
                 it.eta = eta == null ? -1 : eta;
                 if (line != null) {
                     String l = line.toLowerCase(java.util.Locale.ROOT);
+                    java.util.regex.Matcher sp = SPEED.matcher(line);
+                    if (sp.find()) it.speed = sp.group(1).trim();
                     String ph = it.phase;
                     if (l.contains("[merger]") || l.contains("merging formats")) ph = S.tr("جاري الدمج", "Merging");
                     else if (l.contains("[extractaudio]") || l.contains("[videoconvert]") || l.contains("[fixup")) ph = S.tr("جاري تحويل الصوت", "Converting audio");
                     else if (l.contains("[download] destination:")) {
                         seg[0]++;
+                        ph = seg[0] >= 2 ? S.tr("جاري التنزيل 2/2", "Downloading 2/2") : S.tr("جاري التنزيل 1/2", "Downloading 1/2");
+                    } else if (l.startsWith("[download]") && (p != null || l.contains("%"))) {
+                        // bytes are moving: the wait is over even if the destination line was missed
+                        if (seg[0] == 0) seg[0] = 1;
                         ph = seg[0] >= 2 ? S.tr("جاري التنزيل 2/2", "Downloading 2/2") : S.tr("جاري التنزيل 1/2", "Downloading 1/2");
                     } else if (ph == null) ph = S.tr("جاري التجهيز", "Preparing");
                     if (!ph.equals(it.phase)) { it.phase = ph; Store.changed(false); }
@@ -185,6 +204,7 @@ public class DownloadService extends Service {
             if (it.status != Item.CANCELED) { it.status = Item.FAILED; it.error = Engine.friendly(t); }
         } finally {
             if (slot) synchronized (lock) { running--; }
+            Engine.endWork();
             deleteRec(dir);
             Store.save();
             Store.changed(true);

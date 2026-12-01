@@ -4,9 +4,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import com.yausername.ffmpeg.FFmpeg;
 import com.yausername.youtubedl_android.YoutubeDL;
+import java.io.File;
 
 public class Engine {
     private static boolean ready;
+    /** How many extractor calls are running right now, so background maintenance can stay out of their way. */
+    private static final java.util.concurrent.atomic.AtomicInteger WORK = new java.util.concurrent.atomic.AtomicInteger();
 
     public static synchronized void ensure(Context c) throws Exception {
         if (ready) return;
@@ -15,6 +18,25 @@ public class Engine {
         FFmpeg.getInstance().init(app);
         ready = true;
     }
+
+    /** Starts the extractor in the background, so the first download does not pay for starting it. */
+    public static void warm(final Context c) {
+        new Thread(() -> { try { ensure(c); } catch (Throwable ignored) {} }, "nazz-warm").start();
+    }
+
+    /**
+     * The extractor's own cache folder. The library switches caching off unless a request names one, and
+     * without it every run downloads the site's player code again: several megabytes, every single time.
+     */
+    public static File cacheDir(Context c) {
+        File d = new File(c.getCacheDir(), "ytdl");
+        d.mkdirs();
+        return d;
+    }
+
+    static void beginWork() { WORK.incrementAndGet(); }
+    static void endWork() { WORK.decrementAndGet(); }
+    static boolean busy() { return WORK.get() > 0; }
 
     /** Updates yt-dlp. Returns status text. */
     public static synchronized String update(Context c) throws Exception {
@@ -34,12 +56,16 @@ public class Engine {
     public static String friendly(Throwable t) {
         String m = String.valueOf(t.getMessage());
         String l = m.toLowerCase();
-        if (l.contains("sign in to confirm") || l.contains("not a bot")) return S.tr("يوتيوب طلب تأكيد أنك لست روبوت. جرّب لاحقاً، المحرك يتحدّث تلقائياً كل مرة تفتح التطبيق.", "YouTube asked to confirm you are not a bot. Try later; the engine updates itself each time you open the app.");
+        if (l.contains("sign in to confirm") || l.contains("not a bot")) return S.tr("يوتيوب طلب تأكيد أنك لست روبوت. جرّب لاحقاً، المحرك يتحدّث تلقائياً.", "YouTube asked to confirm you are not a bot. Try later; the engine updates itself each time you open the app.");
         if (l.contains("private video") || l.contains("login required") || l.contains("log in")) return S.tr("الفيديو خاص أو يحتاج تسجيل دخول، التطبيق لا يدعمه.", "The video is private or needs a login, which is not supported.");
         if (l.contains("unsupported url")) return S.tr("هذا الرابط أو الموقع غير مدعوم.", "This link or site is not supported.");
-        if (l.contains("unable to resolve host") || l.contains("network is unreachable") || l.contains("timed out")) return S.tr("مشكلة اتصال بالإنترنت.", "Internet connection problem.");
+        if (l.contains("errno 7") || l.contains("errno -2") || l.contains("no address associated")
+                || l.contains("name resolution") || l.contains("unable to resolve host")
+                || l.contains("network is unreachable") || l.contains("temporary failure"))
+            return S.tr("لا يوجد اتصال بالإنترنت الآن. تحقق من الشبكة ثم أعد المحاولة.", "No internet connection right now. Check your network, then try again.");
+        if (l.contains("timed out")) return S.tr("انتهت مهلة الاتصال. أعد المحاولة.", "The connection timed out. Try again.");
         if (l.contains("drm")) return S.tr("الفيديو محمي (DRM) ولا يمكن تنزيله.", "The video is DRM protected and cannot be downloaded.");
-        if (l.contains("http error 403") || l.contains("http error 429")) return S.tr("الموقع رفض الطلب مؤقتاً. جرّب بعد قليل أو أعد فتح التطبيق ليتحدّث المحرك.", "The site refused the request for now. Try again soon or reopen the app to update the engine.");
+        if (l.contains("http error 403") || l.contains("http error 429")) return S.tr("الموقع رفض الطلب مؤقتاً. جرّب بعد قليل، المحرك يتحدّث تلقائياً.", "The site refused the request for now. Try again soon or reopen the app to update the engine.");
         if (l.contains("unavailable") || l.contains("removed")) return S.tr("الفيديو غير متاح.", "The video is unavailable.");
         String s = m.replace('\n', ' ');
         return S.tr("فشل التنزيل: ", "Download failed: ") + (s.length() > 140 ? s.substring(s.length() - 140) : s);

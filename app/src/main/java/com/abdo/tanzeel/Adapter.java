@@ -44,8 +44,14 @@ public class Adapter extends RecyclerView.Adapter<Adapter.VH> {
                 h.prog.setIndeterminate(ind);
                 if (!ind) h.prog.setProgress((int) (it.progress * 10));
                 String eta = it.eta > 0 ? " • " + S.tr("باقي ", "left ") + fmtEta(it.eta) : "";
-                String step = it.phase == null ? S.tr("جاري التحضير", "Preparing") : it.phase;
-                h.status.setText(label + " • " + (ind ? step : String.format("%.0f%%", it.progress)) + eta);
+                String step = it.phase == null ? S.tr("جاري التجهيز", "Preparing") : it.phase;
+                // while it is still preparing, show the seconds ticking so the wait is visible
+                if (ind && it.started > 0) {
+                    long sec = (System.currentTimeMillis() - it.started) / 1000;
+                    if (sec > 1) step = step + " " + sec + S.tr(" ث", "s");
+                }
+                String speed = it.speed == null ? "" : " • " + it.speed;
+                h.status.setText(label + " • " + step + (ind ? "" : " • " + String.format("%.0f%%", it.progress)) + speed + eta);
                 h.act.setText(R.string.cancel); h.act.setOnClickListener(v -> DownloadService.cancel(c, it.id));
                 break;
             case Item.DONE:

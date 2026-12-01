@@ -1,6 +1,7 @@
 package com.abdo.tanzeel;
 
 import android.annotation.SuppressLint;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -27,6 +28,8 @@ import com.google.android.material.floatingactionbutton.ExtendedFloatingActionBu
 
 /** In-app browser: sign in to a site, then tap the floating arrow to download the current page. Cookies stay on the phone. */
 public class LoginActivity extends BaseActivity {
+    /** True while this browser page is open, so the main screen can offer a way back to it. */
+    static boolean alive;
     /** Adds a small purple download arrow on every video/photo item found in the page (feeds, search results, profiles). */
     static final String INJECT = "(function(){" + "\n"
         + "if(window.__nz)return;window.__nz=1;" + "\n"
@@ -96,6 +99,8 @@ public class LoginActivity extends BaseActivity {
     private float d;
     private String phoneUa;
     private ExtendedFloatingActionButton fab;
+    private ImageButton moreBtn;
+    private com.google.android.material.bottomnavigation.BottomNavigationView nav;
 
     /** Always the phone's own user agent: every site, TikTok included, gets its mobile page. */
     private void applyUa(String url) {
@@ -116,6 +121,55 @@ public class LoginActivity extends BaseActivity {
 
     private int dp(int v) { return (int) (v * d); }
 
+    /** The login actions sit in a small menu on the top bar, so the bottom bar can stay the app's tabs. */
+    private void accountMenu() {
+        android.widget.PopupMenu pm = new android.widget.PopupMenu(this, moreBtn);
+        pm.getMenu().add(0, 1, 0, S.tr("تم، احفظ الدخول", "Done, save login"));
+        pm.getMenu().add(0, 2, 1, S.tr("تسجيل الخروج ومسح", "Log out and clear"));
+        pm.setOnMenuItemClickListener(mi -> {
+            if (mi.getItemId() == 1) { saveLogin(); return true; }
+            if (mi.getItemId() == 2) { logout(); return true; }
+            return false;
+        });
+        pm.show();
+    }
+
+    private void saveLogin() {
+        int n = Cookies.export(this);
+        Toast.makeText(this, n > 0 ? S.tr("تم حفظ الدخول على هذا الجهاز فقط", "Login saved on this phone only") : S.tr("لم يتم تسجيل دخول بعد", "No login found yet"), Toast.LENGTH_LONG).show();
+        finish();
+    }
+
+    private void logout() {
+        Cookies.clear(this);
+        web.clearHistory(); web.clearCache(true);
+        Toast.makeText(this, S.tr("تم مسح كل بيانات الدخول", "All login data cleared"), Toast.LENGTH_LONG).show();
+        web.loadUrl("about:blank");
+    }
+
+    /** Switches to one of the app's tabs and leaves this page open underneath, exactly where it was. */
+    private void openTab(int t) {
+        try {
+            Intent i = new Intent(this, MainActivity.class);
+            i.putExtra("tab", t);
+            i.addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            startActivity(i);
+        } catch (Throwable ignored) { }
+    }
+
+    /** A download just started from this page: say so, and offer the way to it without leaving the page. */
+    void downloaded() {
+        try {
+            com.google.android.material.snackbar.Snackbar sb = com.google.android.material.snackbar.Snackbar.make(web, S.tr("جاري التنزيل", "Downloading"), com.google.android.material.snackbar.Snackbar.LENGTH_LONG);
+            sb.setAction(S.tr("فتح", "Open"), v -> openTab(1));
+            if (nav != null) sb.setAnchorView(nav);   // sits above the bottom bar, never over it
+            sb.setBackgroundTint(getColor(R.color.primary));
+            sb.setTextColor(getColor(R.color.on_primary));
+            sb.setActionTextColor(getColor(R.color.on_primary));
+            sb.show();
+        } catch (Throwable ignored) { }
+    }
+
     private GradientDrawable pill(int color, int radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color); g.setCornerRadius(dp(radiusDp));
@@ -135,7 +189,11 @@ public class LoginActivity extends BaseActivity {
     @SuppressLint("SetJavaScriptEnabled")
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        alive = true;
+        Store.init(this);
         d = getResources().getDisplayMetrics().density;
+        // start the extractor now, so the first download does not wait for it to wake up
+        Engine.warm(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setFitsSystemWindows(true);
@@ -160,6 +218,8 @@ public class LoginActivity extends BaseActivity {
         ap.setMargins(dp(4), 0, dp(4), 0);
         top.addView(address, ap);
         top.addView(iconBtn(R.drawable.ic_refresh, () -> web.reload()));
+        moreBtn = iconBtn(R.drawable.ic_more, this::accountMenu);
+        top.addView(moreBtn);
         root.addView(top);
 
         // site chips with colored letter badges
@@ -240,7 +300,7 @@ public class LoginActivity extends BaseActivity {
                 return true;
             }
             @Override public void onPageStarted(WebView v, String url, Bitmap f) { applyUa(url); setAddr(url); progress.setVisibility(View.VISIBLE); v.evaluateJavascript(INJECT, null); }
-            @Override public void onPageFinished(WebView v, String url) { setAddr(url); progress.setVisibility(View.INVISIBLE); v.evaluateJavascript(INJECT, null); }
+            @Override public void onPageFinished(WebView v, String url) { setAddr(url); progress.setVisibility(View.INVISIBLE); v.evaluateJavascript(INJECT, null); Quality.prefetch(getApplicationContext(), url); }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onProgressChanged(WebView v, int p) { progress.setProgress(p); }
@@ -266,32 +326,18 @@ public class LoginActivity extends BaseActivity {
         fl.addView(fab, fp);
         root.addView(fl, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // bottom bar
-        LinearLayout bar = new LinearLayout(this);
-        bar.setGravity(Gravity.CENTER);
-        bar.setPadding(dp(12), dp(10), dp(12), dp(10));
-        bar.setBackgroundColor(getColor(R.color.surface));
-        MaterialButton done = new MaterialButton(this);
-        done.setText(S.tr("تم، احفظ الدخول", "Done, save login"));
-        done.setCornerRadius(dp(26));
-        done.setOnClickListener(v -> {
-            int n = Cookies.export(this);
-            Toast.makeText(this, n > 0 ? S.tr("تم حفظ الدخول على هذا الجهاز فقط", "Login saved on this phone only") : S.tr("لم يتم تسجيل دخول بعد", "No login found yet"), Toast.LENGTH_LONG).show();
-            finish();
+        // the app's own bottom bar stays here too, so moving between tabs never loses this page
+        nav = new com.google.android.material.bottomnavigation.BottomNavigationView(this);
+        nav.inflateMenu(R.menu.nav);
+        nav.setSelectedItemId(R.id.nav_download);
+        nav.setOnItemSelectedListener(it -> {
+            if (it.getItemId() == R.id.nav_play) { openTab(1); return false; }
+            if (it.getItemId() == R.id.nav_settings) { openTab(2); return false; }
+            finish();                                   // the Download tab is the screen underneath
+            return false;
         });
-        MaterialButton clear = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
-        clear.setText(S.tr("تسجيل الخروج ومسح", "Log out and clear"));
-        clear.setCornerRadius(dp(26));
-        clear.setOnClickListener(v -> {
-            Cookies.clear(this);
-            web.clearHistory(); web.clearCache(true);
-            Toast.makeText(this, S.tr("تم مسح كل بيانات الدخول", "All login data cleared"), Toast.LENGTH_LONG).show();
-            web.loadUrl("about:blank");
-        });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(52), 1f);
-        lp.setMargins(dp(4), 0, dp(4), 0);
-        bar.addView(done, lp); bar.addView(clear, lp);
-        root.addView(bar);
+        Store.badge(nav, R.id.nav_play);
+        root.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(root);
         String u = getIntent().getStringExtra("url");
         if (u == null) u = "https://m.facebook.com/login";
@@ -312,4 +358,8 @@ public class LoginActivity extends BaseActivity {
     }
 
     @Override protected void onPause() { super.onPause(); CookieManager.getInstance().flush(); }
+
+    @Override protected void onResume() { super.onResume(); Store.badge(nav, R.id.nav_play); }
+
+    @Override protected void onDestroy() { alive = false; super.onDestroy(); }
 }

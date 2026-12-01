@@ -45,6 +45,17 @@ public class Store {
     static synchronized int activeCount() {
         int n = 0; for (Item i : items) if (i.status == Item.QUEUED || i.status == Item.RUNNING) n++; return n;
     }
+
+    /** The number on the Play tab: how many downloads are queued or running right now. */
+    static void badge(com.google.android.material.bottomnavigation.BottomNavigationView nav, int itemId) {
+        if (nav == null) return;
+        int n = activeCount();
+        if (n <= 0) { nav.removeBadge(itemId); return; }
+        com.google.android.material.badge.BadgeDrawable b = nav.getOrCreateBadge(itemId);
+        b.setNumber(n);
+        b.setBackgroundColor(nav.getContext().getColor(R.color.primary));
+        b.setBadgeTextColor(nav.getContext().getColor(R.color.on_primary));
+    }
     static synchronized void save() {
         JSONArray a = new JSONArray();
         for (Item i : items) a.put(i.toJson());

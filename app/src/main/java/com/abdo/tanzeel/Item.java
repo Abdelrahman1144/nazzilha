@@ -13,6 +13,9 @@ public class Item {
     public int duration;
     public String waitNote;
     public String phase, infoJson;
+    /** Live speed text from the extractor ("1.2MiB/s"), and when this item started running. Neither is saved. */
+    public String speed;
+    public long started;
     public long size = -2;
 
     JSONObject toJson() {

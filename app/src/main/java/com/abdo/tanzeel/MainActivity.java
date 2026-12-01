@@ -10,7 +10,11 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -43,12 +47,15 @@ public class MainActivity extends BaseActivity {
     private MaterialButton btnAnalyze, btnDownload;
     private ProgressBar progAnalyze;
     private TextView tvError, tvTitle, tvMeta, tvEmpty;
+    private MaterialButton btnRetry;
     private ImageView ivThumb;
     private View resultBox;
     private ChipGroup chips;
     private Adapter adapter;
     private VideoInfo info;
     private String infoUrl;
+    /** The Play tab's way back to the browser page a download came from; null until it is built. */
+    private View btnBackPage;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -58,6 +65,8 @@ public class MainActivity extends BaseActivity {
         etLink = findViewById(R.id.etLink); btnAnalyze = findViewById(R.id.btnAnalyze);
         btnDownload = findViewById(R.id.btnDownload);
         progAnalyze = findViewById(R.id.progAnalyze); tvError = findViewById(R.id.tvError);
+        btnRetry = findViewById(R.id.btnRetry);
+        btnRetry.setOnClickListener(v -> analyze());
         tvTitle = findViewById(R.id.tvTitle); tvMeta = findViewById(R.id.tvMeta); tvEmpty = findViewById(R.id.tvActive);
         ivThumb = findViewById(R.id.ivThumb); resultBox = findViewById(R.id.resultBox); chips = findViewById(R.id.chips);
         RecyclerView list = findViewById(R.id.list);
@@ -83,6 +92,7 @@ public class MainActivity extends BaseActivity {
         findViewById(R.id.btnClear).setOnClickListener(v -> Store.clearFinished());
         tabDownload = findViewById(R.id.tabDownload); tabPlay = findViewById(R.id.tabPlay); tabSettings = findViewById(R.id.tabSettings);
         tvPlayEmpty = findViewById(R.id.tvPlayEmpty);
+        buildPlayHeader();
         RecyclerView pl = findViewById(R.id.playList);
         playAdapter = new PlayAdapter();
         pl.setLayoutManager(new LinearLayoutManager(this));
@@ -112,10 +122,18 @@ public class MainActivity extends BaseActivity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); handleIntent(i); }
 
     private void handleIntent(Intent i) {
+        if (i != null && i.hasExtra("tab")) {
+            // the picker sent him here to watch the download run
+            tab = i.getIntExtra("tab", 0);
+            i.removeExtra("tab");
+            com.google.android.material.bottomnavigation.BottomNavigationView nav = findViewById(R.id.bottomNav);
+            nav.setSelectedItemId(tab == 1 ? R.id.nav_play : tab == 2 ? R.id.nav_settings : R.id.nav_download);
+        }
         if (i != null && Intent.ACTION_SEND.equals(i.getAction())) {
             String t = i.getStringExtra(Intent.EXTRA_TEXT);
-            String u = extractUrl(t);
-            if (u != null) { etLink.setText(u); analyze(); }
+            final String u = extractUrl(t);
+            // a link shared from another app goes straight to the download sheet
+            if (u != null) etLink.post(() -> { etLink.setText(u); Quality.show(this, u); });
         }
     }
 
@@ -208,8 +226,15 @@ public class MainActivity extends BaseActivity {
                     int[] marks = {R.drawable.ic_t_snapchat, R.drawable.ic_t_x, R.drawable.ic_t_reddit,
                             R.drawable.ic_t_pinterest, R.drawable.ic_t_vimeo, R.drawable.ic_t_dailymotion};
                     pm.setForceShowIcon(true);
+                    android.view.MenuItem hw = pm.getMenu().add(0, 100, -1, S.tr("كيف أنزّل", "How to download"));
+                    hw.setIcon(R.drawable.ic_nav_download);
+                    hw.setIconTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.primary)));
                     for (int k = 0; k < mm.length; k++) { android.view.MenuItem mi0 = pm.getMenu().add(0, k, k, mm[k][0]); mi0.setIcon(marks[k]); mi0.setIconTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.primary))); }
-                    pm.setOnMenuItemClickListener(mi -> { openSite(mm[mi.getItemId()][1]); return true; });
+                    pm.setOnMenuItemClickListener(mi -> {
+                        if (mi.getItemId() == 100) { startActivity(new Intent(this, SitesActivity.class)); return true; }
+                        openSite(mm[mi.getItemId()][1]);
+                        return true;
+                    });
                     pm.show();
                 } else openSite(x[1]);
             });
@@ -248,6 +273,7 @@ public class MainActivity extends BaseActivity {
 
     private void showError(String m) {
         tvError.setText(m); tvError.setVisibility(m == null ? View.GONE : View.VISIBLE);
+        if (btnRetry != null) btnRetry.setVisibility(m == null ? View.GONE : View.VISIBLE);
     }
 
     private void analyze() {
@@ -269,6 +295,8 @@ public class MainActivity extends BaseActivity {
                 Engine.ensure(this);
                 YoutubeDLRequest r = new YoutubeDLRequest(url);
                 r.addOption("--no-playlist");
+                r.addOption("--socket-timeout", "10");
+                r.addOption("--cache-dir", Engine.cacheDir(this).getAbsolutePath());
                 Cookies.apply(this, r, new java.io.File(getCacheDir(), "info"));
                 VideoInfo vi;
                 try {
@@ -372,17 +400,67 @@ public class MainActivity extends BaseActivity {
         DownloadService.start(c, it.id);
     }
 
-    /** Silent background engine update on every app open. Failures are ignored (offline etc). */
+    /**
+     * Silent engine update. It waits for the app to go quiet first: the download is several megabytes and it
+     * used to start the moment the app opened, competing with whatever the person did next.
+     */
     private void updateEngine(boolean unused) {
-        new Thread(() -> { try { Engine.update(this); } catch (Throwable ignored) {} }).start();
+        new Thread(() -> {
+            try {
+                Thread.sleep(45000);
+                for (int i = 0; i < 6 && Engine.busy(); i++) Thread.sleep(30000);
+                if (Engine.busy()) return;                       // still busy: next app open
+                if (!Engine.dueForUpdate(this)) return;
+                Engine.update(this);
+            } catch (Throwable ignored) { }
+        }).start();
     }
 
     private void showTab() {
         tabDownload.setVisibility(tab == 0 ? View.VISIBLE : View.GONE);
         tabPlay.setVisibility(tab == 1 ? View.VISIBLE : View.GONE);
         tabSettings.setVisibility(tab == 2 ? View.VISIBLE : View.GONE);
+        if (btnBackPage != null) btnBackPage.setVisibility(tab == 1 && LoginActivity.alive ? View.VISIBLE : View.GONE);
         if (tab == 2) settingsUi.build();
         refresh();
+    }
+
+    /**
+     * Puts a back arrow beside the Play tab's title, shown only while the browser page that started the
+     * download is still open: it takes him back to that page exactly where he left it.
+     */
+    private void buildPlayHeader() {
+        if (!(tabPlay instanceof android.view.ViewGroup)) return;
+        android.view.ViewGroup play = (android.view.ViewGroup) tabPlay;
+        if (play.getChildCount() == 0) return;
+        View title = play.getChildAt(0);
+        play.removeViewAt(0);
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        head.setPadding(0, dp(8), dp(10), 0);
+        head.addView(title, new LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        ImageButton back = new ImageButton(this);
+        back.setImageResource(R.drawable.ic_back);
+        back.setColorFilter(getColor(R.color.primary));
+        back.setBackgroundResource(android.R.color.transparent);
+        back.setContentDescription(S.tr("رجوع إلى الصفحة", "Back to the page"));
+        back.setVisibility(View.GONE);
+        back.setOnClickListener(v -> finish());
+        head.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        btnBackPage = back;
+
+        play.addView(head, 0);
+    }
+
+    /** Back on the Play tab returns to the page the download came from, when that page is still open. */    @Override public void onBackPressed() {
+        if (tab == 1 && LoginActivity.alive && btnBackPage != null && btnBackPage.getVisibility() == View.VISIBLE) {
+            finish();
+            return;
+        }
+        super.onBackPressed();
     }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
@@ -396,6 +474,20 @@ public class MainActivity extends BaseActivity {
         }
     }
 
+    /** A download just started here: say so, and offer the way to it without leaving the screen. */
+    void downloaded() {
+        try {
+            com.google.android.material.bottomnavigation.BottomNavigationView nav = findViewById(R.id.bottomNav);
+            com.google.android.material.snackbar.Snackbar sb = com.google.android.material.snackbar.Snackbar.make(nav, S.tr("جاري التنزيل", "Downloading"), com.google.android.material.snackbar.Snackbar.LENGTH_LONG);
+            sb.setAction(S.tr("فتح", "Open"), v -> nav.setSelectedItemId(R.id.nav_play));
+            sb.setAnchorView(nav);
+            sb.setBackgroundTint(getColor(R.color.primary));
+            sb.setTextColor(getColor(R.color.on_primary));
+            sb.setActionTextColor(getColor(R.color.on_primary));
+            sb.show();
+        } catch (Throwable ignored) { }
+    }
+
     private void refresh() {
         List<Item> done = new ArrayList<>();
         for (Item i : Store.snapshot()) {
@@ -405,6 +497,7 @@ public class MainActivity extends BaseActivity {
         }
         if (tab == 1 || playAdapter.getItemCount() != done.size()) playAdapter.set(done);
         tvPlayEmpty.setVisibility(done.isEmpty() ? View.VISIBLE : View.GONE);
+        Store.badge(findViewById(R.id.bottomNav), R.id.nav_play);
         refreshDl();
     }
 
