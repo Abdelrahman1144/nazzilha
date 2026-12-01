@@ -42,6 +42,22 @@ public class LoginActivity extends BaseActivity {
         + " for(var i=0;i<8&&e;i++){var r=e.getBoundingClientRect();if(r.width>=160&&r.height>=110)return e;e=e.parentElement;}" + "\n"
         + " return a.parentElement;" + "\n"
         + "}" + "\n"
+        + "function hideBanners(){" + "\n"
+        + " var sel='[data-e2e*=\"download\"],[class*=\"download-app\"],[class*=\"app-download\"],[id*=\"download-app\"],[class*=\"open-in-app\"],[class*=\"OpenInApp\"]';" + "\n"
+        + " var els=document.querySelectorAll(sel);" + "\n"
+        + " for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();if(r.height<220)els[i].style.display='none';}" + "\n"
+        + " var all=document.querySelectorAll('div,a');" + "\n"
+        + " for(var j=0;j<all.length;j++){" + "\n"
+        + "  var x=all[j];" + "\n"
+        + "  if(getComputedStyle(x).position!=='fixed')continue;" + "\n"
+        + "  var rr=x.getBoundingClientRect();" + "\n"
+        + "  if(rr.height<24||rr.height>170)continue;" + "\n"
+        + "  if(rr.width<window.innerWidth*0.55)continue;" + "\n"
+        + "  if(rr.bottom<window.innerHeight-12)continue;" + "\n"
+        + "  var t=(x.innerText||'').toLowerCase();" + "\n"
+        + "  if(t.length<90&&(t.indexOf('open app')>=0||t.indexOf('get the app')>=0||t.indexOf('فتح التطبيق')>=0||t.indexOf('open in app')>=0))x.style.display='none';" + "\n"
+        + " }" + "\n"
+        + "}" + "\n"
         + "function add(){" + "\n"
         + " var as=document.querySelectorAll(SEL);" + "\n"
         + " for(var i=0;i<as.length;i++){" + "\n"
@@ -71,13 +87,8 @@ public class LoginActivity extends BaseActivity {
         + " var total=document.querySelectorAll('button[aria-label=\"download\"]').length;" + "\n"
         + " try{Nazz.arrows(total);}catch(e){}" + "\n"
         + "}" + "\n"
-        + "add();setInterval(add,1500);" + "\n"
+        + "add();hideBanners();setInterval(function(){add();hideBanners();},1500);" + "\n"
         + "})();";
-
-    /** TikTok's phone page fires its own app scheme (snssdk1233://) on every video and the WebView cannot open it,
-     *  so the TikTok tab only asks for the desktop page, which has no app links. */
-    private static final String DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-            + "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
     private WebView web;
     private TextView address;
@@ -86,12 +97,11 @@ public class LoginActivity extends BaseActivity {
     private String phoneUa;
     private ExtendedFloatingActionButton fab;
 
-    /** Picks the user agent for the page being opened: desktop for TikTok, the phone's own everywhere else. */
+    /** Always the phone's own user agent: every site, TikTok included, gets its mobile page. */
     private void applyUa(String url) {
         if (web == null || phoneUa == null) return;
-        String want = hostOf(url).endsWith("tiktok.com") ? DESKTOP_UA : phoneUa;
         WebSettings s = web.getSettings();
-        if (!want.equals(s.getUserAgentString())) s.setUserAgentString(want);
+        if (!phoneUa.equals(s.getUserAgentString())) s.setUserAgentString(phoneUa);
     }
 
     static String hostOf(String url) {
@@ -135,7 +145,8 @@ public class LoginActivity extends BaseActivity {
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(8), dp(8), dp(8), dp(4));
-        top.addView(iconBtn(R.drawable.ic_back, () -> { if (web.canGoBack()) web.goBack(); else finish(); }));
+        // the top-bar arrow always leaves the browser and goes home, however many pages were opened
+        top.addView(iconBtn(R.drawable.ic_back, this::finish));
         address = new TextView(this);
         address.setTextColor(getColor(R.color.text2));
         address.setTextSize(14);
@@ -295,6 +306,7 @@ public class LoginActivity extends BaseActivity {
         address.setText((sec ? "🔒 " : "") + h);
     }
 
+    /** The system back button steps through the pages opened here, then leaves the browser. */
     @Override public void onBackPressed() {
         if (web != null && web.canGoBack()) web.goBack(); else super.onBackPressed();
     }
