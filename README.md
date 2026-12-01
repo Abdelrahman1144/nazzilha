@@ -21,7 +21,16 @@
 
 ![Overview](docs/overview.png)
 
-## What's new in 1.2 · الجديد في 1.2
+## What's new in 1.3 · الجديد في 1.3
+
+- **The app links no longer break the browser.** TikTok, Instagram, Facebook and other sites used to push their own app link into the built-in browser, which ended on a blank "webpage not available" page. Now the browser turns those into the normal web page instead, so the video still opens. · روابط التطبيقات ما عادت تكسر المتصفح: تيك توك وإنستغرام وفيسبوك كانت تدفع رابط تطبيقها إلى المتصفح المدمج فينتهي بصفحة فارغة، والآن يحوّلها المتصفح إلى صفحة الويب العادية فيفتح الفيديو.
+- **A download sheet over the page.** Tapping the arrow opens the quality sheet from the bottom without leaving the video: Music and Video groups, the file size on each row, a "More formats" row for the full list, and one violet Download button. · ورقة تنزيل فوق الصفحة: الضغط على السهم يفتح ورقة الجودة من الأسفل بدون مغادرة الفيديو، مع مجموعتَي صوت وفيديو وحجم كل خيار وسطر "مزيد من الصيغ" وزر تنزيل بنفسجي واحد.
+- **It opens at once.** The sheet shows "Analyzing..." and fills the moment the formats are ready, and a link you opened before opens instantly. · تفتح فوراً: تظهر "جاري التحليل..." وتمتلئ لحظة وصول الصيغ، والرابط الذي فتحته سابقاً يفتح مباشرة.
+- **Downloads stay on the page.** Downloading no longer sends you back to the home screen or fills the home bar. The home bar is only filled when you paste a link yourself. · التنزيل يبقى في الصفحة: ما عاد التنزيل يرجّعك للرئيسية أو يكتب الرابط في شريطها، والشريط يُملأ فقط عندما تلصق رابطاً بنفسك.
+- **Tab labels and المزيد icons.** The top tab names are no longer cut in English, and Snapchat, X, Reddit, Pinterest, Vimeo and Dailymotion each have their own mark. · أسماء التبويبات ما عادت تُقطع بالإنجليزية، ولكل من سناب شات وX وريديت وبينترست وفيميو وديلي موشن علامته الخاصة في "المزيد".
+- Everything else is the same as 1.2. · كل شيء آخر كما هو في 1.2.
+
+## What came in 1.2 · ما جاء في 1.2
 
 - **Language follows the phone.** Arabic phones get Arabic and right-to-left, any other language gets English. You can still pick Arabic or English in Settings. · اللغة تتبع الهاتف: الهواتف العربية تحصل على العربية واتجاه اليمين لليسار، وأي لغة أخرى تحصل على الإنجليزية. ويمكنك اختيار العربية أو الإنجليزية من الإعدادات.
 - **Theme follows the system.** Dark or light switches on its own, even while the app is open. You can still choose System, Light or Dark in Settings. · المظهر يتبع النظام: الغامق أو الفاتح يتبدّل تلقائياً حتى والتطبيق مفتوح. ويمكنك اختيار النظام أو فاتح أو غامق من الإعدادات.
@@ -44,7 +53,7 @@
 | 🔗 | Paste or share a link, see title and thumbnail | الصق أو شارك الرابط وشاهد العنوان والصورة المصغّرة |
 | 🔎 | Type in the home bar to search YouTube | اكتب في الشريط الرئيسي للبحث في يوتيوب |
 | 🌐 | Built-in browser with an arrow on each video and a floating arrow. Sign in once, then download what your account can open | متصفح مدمج بسهم على كل فيديو وسهم عائم. سجّل دخولك مرة واحدة ثم نزّل ما يمكن لحسابك فتحه |
-| 🎞️ | Pick the quality, or audio only (MP3) | اختر الجودة أو الصوت فقط (MP3) |
+| 🎞️ | A download sheet over the page: Music (Fast or Classic MP3) or Video, with file sizes, more formats, and your last choice preselected | ورقة تنزيل فوق الصفحة: صوت (سريع أو MP3 كلاسيك) أو فيديو، مع أحجام الملفات ومزيد من الصيغ واختيارك الأخير محفوظ |
 | 🖼️ | Download photos. For multi-photo posts choose this one or all | تنزيل الصور. في المنشورات متعددة الصور اختر هذه الصورة أو الكل |
 | ▶️ | Play tab with a built-in player, share and delete, and downloads in progress | تبويب تشغيل بمشغّل مدمج ومشاركة وحذف والتنزيلات الجارية |
 | ⚙️ | Settings: language (follows the phone by default), theme (follows the system by default), parallel downloads, speed limit, mobile-data toggle, notifications | الإعدادات: اللغة (تتبع الهاتف افتراضياً)، المظهر (يتبع النظام افتراضياً)، التنزيلات المتزامنة، حد السرعة، بيانات الجوال، الإشعارات |
