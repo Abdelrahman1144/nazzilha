@@ -594,7 +594,11 @@ final class Quality {
             dir.mkdirs();
             String out = null;
             Throwable last = null;
-            int tries = youtube(url) ? 5 : 2;
+            boolean yt = youtube(url);
+            if (yt) {
+                try { out = raceYoutube(c, url, dir); } catch (Throwable t) { last = t; }
+            }
+            int tries = yt ? 0 : 2;
             for (int attempt = 0; attempt < tries; attempt++) {
                 try {
                     // the first try is the short request; the second is the plain one, which also covers a
@@ -630,6 +634,69 @@ final class Quality {
     }
 
     /** Each attempt asks the site a different way. For YouTube a refusal ("confirm you are not a bot") moves on to the next client set. */
+    private static boolean botRefusal(Throwable t) {
+        String m = String.valueOf(t.getMessage()).toLowerCase(java.util.Locale.ROOT);
+        return m.contains("not a bot") || m.contains("sign in to confirm");
+    }
+
+    /**
+     * YouTube: two different ways are asked at the same moment and the first answer wins, instead of waiting for
+     * one refusal before trying the next. The way that worked last time goes first, and is remembered.
+     * If both are refused, the remaining ways are tried one after another.
+     */
+    private static String raceYoutube(final Context c, final String url, final File dir) throws Exception {
+        final android.content.SharedPreferences pr = c.getSharedPreferences("engine", Context.MODE_PRIVATE);
+        int pref = pr.getInt("ytmode", 0);
+        int[] all = {0, 2, 1, 3, 4};
+        java.util.ArrayList<Integer> order = new java.util.ArrayList<>();
+        order.add(pref);
+        if (pref != 2) order.add(2); else order.add(0);
+        for (int m : all) if (!order.contains(m)) order.add(m);
+        java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newFixedThreadPool(2);
+        Throwable last = null;
+        try {
+            java.util.concurrent.ExecutorCompletionService<int[]> cs = new java.util.concurrent.ExecutorCompletionService<>(ex);
+            final java.util.concurrent.ConcurrentHashMap<Integer, String> outs = new java.util.concurrent.ConcurrentHashMap<>();
+            for (int i = 0; i < 2; i++) {
+                final int mode = order.get(i);
+                cs.submit(() -> {
+                    File d = new File(dir, "m" + mode);
+                    d.mkdirs();
+                    outs.put(mode, runInfo(c, url, d, mode));
+                    return new int[]{mode};
+                });
+            }
+            for (int i = 0; i < 2; i++) {
+                try {
+                    int mode = cs.take().get()[0];
+                    pr.edit().putInt("ytmode", mode).apply();
+                    String o = outs.get(mode);
+                    // the other request keeps running in the background; it is simply not waited for
+                    return o;
+                } catch (java.util.concurrent.ExecutionException e) {
+                    last = e.getCause() == null ? e : e.getCause();
+                }
+            }
+        } finally {
+            ex.shutdown();
+        }
+        if (last != null && !botRefusal(last)) throw last instanceof Exception ? (Exception) last : new Exception(last);
+        for (int i = 2; i < order.size(); i++) {
+            int mode = order.get(i);
+            try {
+                File d = new File(dir, "m" + mode);
+                d.mkdirs();
+                String o = runInfo(c, url, d, mode);
+                pr.edit().putInt("ytmode", mode).apply();
+                return o;
+            } catch (Throwable t) {
+                last = t;
+                if (!botRefusal(t)) break;
+            }
+        }
+        throw last instanceof Exception ? (Exception) last : new Exception(last);
+    }
+
     private static String runInfo(Context c, String url, File dir, int mode) throws Exception {
         YoutubeDLRequest r = new YoutubeDLRequest(url);
         r.addOption("--no-playlist");
@@ -649,7 +716,7 @@ final class Quality {
         r.addOption("-J");                       // one extraction, printed as json
         r.addOption("--skip-download");
         if (cookies) Cookies.apply(c, r, dir);
-        return YoutubeDL.getInstance().execute(r, "info_" + Integer.toHexString(url.hashCode())).getOut();
+        return YoutubeDL.getInstance().execute(r, "info_" + Integer.toHexString(url.hashCode()) + "_" + mode).getOut();
     }
 
     /** The json object the extractor printed, skipping any other lines it may have written. */

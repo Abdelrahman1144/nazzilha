@@ -232,7 +232,6 @@ public class LoginActivity extends BaseActivity {
         String[][] list = {
                 {"Facebook", "f", "#1877F2", "https://m.facebook.com/login"},
                 {"Instagram", "i", "#E1306C", "https://www.instagram.com/accounts/login/"},
-                {"TikTok", "t", "#111111", "https://www.tiktok.com/login"},
                 {"Snapchat", "s", "#F5C400", "https://accounts.snapchat.com/v2/login"},
                 {"X", "x", "#000000", "https://x.com/i/flow/login"},
                 {"YouTube", "y", "#FF0000", "https://m.youtube.com/"}};
