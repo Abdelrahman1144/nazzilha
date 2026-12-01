@@ -161,30 +161,26 @@ public class MainActivity extends BaseActivity {
                 {S.tr("إنستغرام", "Instagram"), "https://www.instagram.com/"},
                 {S.tr("المزيد", "More"), "more"}};
         int[] icons = {R.drawable.ic_t_search, R.drawable.ic_t_youtube, R.drawable.ic_t_music, R.drawable.ic_t_tiktok, R.drawable.ic_t_facebook, R.drawable.ic_t_instagram, R.drawable.ic_t_more};
-        // The row runs edge to edge and every tab gets an equal share, so pick the largest text size whose
-        // widest name still fits its share: shrink the text a step rather than ever cut a name.
-        int rowPad = (int) (8 * d);
-        int slot = (getResources().getDisplayMetrics().widthPixels - rowPad * 2) / t.length;
+        // Readable size first: 14sp labels, 32dp icons. Each tab is as wide as its full name needs;
+        // if all of them fit on screen they share the width equally, otherwise the row scrolls. Names are never cut.
         android.text.TextPaint tp = new android.text.TextPaint();
         tp.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        float sp = 12f;
-        boolean even = false;
-        while (sp >= 8.5f) {
-            tp.setTextSize(sp * getResources().getDisplayMetrics().scaledDensity);
-            boolean fits = true;
-            for (String[] name : t) if (tp.measureText(name[0]) > slot - d * 4) { fits = false; break; }
-            if (fits) { even = true; break; }
-            sp -= 0.5f;
+        final float labelSp = 14f;
+        tp.setTextSize(labelSp * getResources().getDisplayMetrics().scaledDensity);
+        int rowPad = (int) (8 * d);
+        int need = 0;
+        int[] widths = new int[t.length];
+        for (int i = 0; i < t.length; i++) {
+            widths[i] = Math.max((int) (56 * d), (int) Math.ceil(tp.measureText(t[i][0])) + (int) (20 * d));
+            need += widths[i];
         }
-        if (!even) sp = 10f;                       // never smaller than this; the row scrolls instead
-        tp.setTextSize(sp * getResources().getDisplayMetrics().scaledDensity);
-        final float labelSp = sp;
-        final boolean evenWidth = even;
+        final boolean evenWidth = need <= getResources().getDisplayMetrics().widthPixels - rowPad * 2;
         for (int i = 0; i < t.length; i++) {
             final String[] x = t[i];
+            final int idx = i;
             android.widget.LinearLayout col = new android.widget.LinearLayout(this);
             col.setOrientation(android.widget.LinearLayout.VERTICAL); col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            int icon = (int) (26 * d);
+            int icon = (int) (32 * d);
             col.setPadding((int) (2 * d), 0, (int) (2 * d), 0);
             col.setClipChildren(false);
             col.setClipToPadding(false);
@@ -194,13 +190,12 @@ public class MainActivity extends BaseActivity {
                         android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             } else {
                 // a name that cannot fit even at the smallest size: natural width, and the row scrolls
-                int tw = (int) Math.ceil(tp.measureText(x[0])) + (int) (8 * d);
                 col.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
-                        Math.max((int) (26 * d), tw), android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+                        widths[idx], android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             }
             ImageView ic = new ImageView(this);
             ic.setImageResource(icons[i]); ic.setColorFilter(getColor(R.color.primary));
-            ic.setPadding(0, (int) (12 * d), 0, 0);
+            ic.setPadding(0, (int) (10 * d), 0, 0);
             col.addView(ic, new android.widget.LinearLayout.LayoutParams(icon, icon));
             TextView tv = new TextView(this);
             tv.setText(x[0]); tv.setTextSize(labelSp); tv.setGravity(android.view.Gravity.CENTER);
