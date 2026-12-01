@@ -21,6 +21,13 @@
 
 ![Overview](docs/overview.png)
 
+## What's new in 1.7 · الجديد في 1.7
+
+- **Faster Analyzing for YouTube.** The app now asks YouTube two different ways at the same moment and uses whichever answers first, instead of waiting for one refusal before trying the next, and it remembers the way that worked last time. Before, a refused first try could add many seconds. The time still depends on your connection and on YouTube. · **تحليل أسرع ليوتيوب.** يسأل التطبيق يوتيوب الآن بطريقتين مختلفتين في اللحظة نفسها ويأخذ أسرع جواب، بدل انتظار رفض الأولى قبل تجربة الثانية، ويتذكر الطريقة التي نجحت آخر مرة. كان الرفض الأول يضيف ثواني كثيرة. ويبقى الزمن معتمداً على اتصالك وعلى يوتيوب.
+- **No TikTok browse tab.** The TikTok tab is gone from the top row because its feed kept reloading inside the app. TikTok works from a pasted or shared link, and its "How to download" page is still there. · **لا تبويب تيك توك للتصفح.** اختفى تبويب تيك توك من الصف العلوي لأن صفحته كانت تعيد التحميل داخل التطبيق. يعمل تيك توك من رابط تلصقه أو تشاركه، وصفحة "كيف أنزّل" الخاصة به باقية.
+- **Tidier "How to download" cards.** Each card now has the site's icon and name on the left and the "How to start" button on the right, so nothing overlaps. · **بطاقات "كيف أنزّل" أرتب.** لكل بطاقة أيقونة الموقع واسمه على اليسار وزر "كيف أبدأ" على اليمين، فلا شيء يتداخل.
+- Everything else is the same as 1.6. · كل شيء آخر كما هو في 1.6.
+
 ## What's new in 1.6 · الجديد في 1.6
 
 - **المزيد opens safely.** The More list is now a simple list of rows (How to download, Snapchat, X, Reddit, Pinterest, Vimeo, Dailymotion), and a problem opening it or one of its pages shows a short message instead of closing the app. · **المزيد يفتح بأمان.** قائمة المزيد صارت قائمة صفوف بسيطة (كيف أنزّل، سناب شات، X، Reddit، Pinterest، Vimeo، Dailymotion)، وأي مشكلة في فتحها أو فتح إحدى صفحاتها تظهر رسالة قصيرة بدل أن يُغلق التطبيق.
@@ -109,7 +116,7 @@ Files are saved under `Download/Nazzilha/Video`, `Download/Nazzilha/Audio` and `
 
 ## Install · التثبيت
 
-> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.6. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.6. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
+> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.7. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.7. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
 
 1. Download `Nazzilha.apk` from the [latest release](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
 2. Open it on the phone and allow "install from this source" when asked.
