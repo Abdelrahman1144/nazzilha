@@ -28,19 +28,51 @@ import com.google.android.material.floatingactionbutton.ExtendedFloatingActionBu
 /** In-app browser: sign in to a site, then tap the floating arrow to download the current page. Cookies stay on the phone. */
 public class LoginActivity extends BaseActivity {
     /** Adds a small purple download arrow on every video/photo item found in the page (feeds, search results, profiles). */
-    static final String INJECT = "(function(){if(window.__nz)return;window.__nz=1;"
-        + "var SEL='a[href*=\"/watch?v=\"],a[href*=\"/shorts/\"],a[href*=\"/video/\"],a[href*=\"/reel/\"],a[href*=\"/reels/\"],a[href*=\"/p/\"],a[href*=\"/videos/\"],a[href*=\"/watch/\"],a[href*=\"/photo\"],a[href*=\"/status/\"]';"
-        + "var BOX='ytm-rich-item-renderer,ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-reel-item-renderer,ytm-shorts-lockup-view-model,ytm-playlist-video-renderer,article,li';"
-        + "var ICON='<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\"><path fill=\"#fff\" d=\"M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z\"/></svg>';"
-        + "function add(){var as=document.querySelectorAll(SEL);for(var i=0;i<as.length;i++){var a=as[i];if(a.__nz)continue;"
-        + "if(!a.querySelector('img,canvas,video,ytm-thumbnail-cover,yt-img-shadow,.ytThumbnailViewModelImage')&&a.getBoundingClientRect().height<60)continue;"
-        + "var c=a.closest(BOX)||a.parentElement;if(!c||c.__nzb)continue;c.__nzb=1;a.__nz=1;"
-        + "if(getComputedStyle(c).position==='static')c.style.position='relative';"
-        + "var b=document.createElement('button');b.innerHTML=ICON;b.setAttribute('aria-label','download');"
-        + "b.style.cssText='position:absolute;right:8px;bottom:8px;width:42px;height:42px;border-radius:21px;border:0;background:#7C3AED;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:0';"
-        + "(function(h){b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();Nazz.dl(h);},true);})(a.href);"
-        + "c.appendChild(b);}}"
-        + "add();setInterval(add,1200);})();";
+    static final String INJECT = "(function(){" + "\n"
+        + "if(window.__nz)return;window.__nz=1;" + "\n"
+        + "var SEL='a[href*=\"/watch?v=\"],a[href*=\"/shorts/\"],a[href*=\"/video/\"],a[href*=\"/reel/\"],a[href*=\"/reels/\"],a[href*=\"/p/\"],a[href*=\"/videos/\"],a[href*=\"/watch/\"],a[href*=\"/photo\"],a[href*=\"/status/\"]';" + "\n"
+        + "var ICON='<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\"><path fill=\"#fff\" d=\"M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z\"/></svg>';" + "\n"
+        + "var seen={};" + "\n"
+        + "function idOf(h){" + "\n"
+        + " var m=h.match(/[?&]v=([A-Za-z0-9_-]{6,})/)||h.match(/\\/shorts\\/([A-Za-z0-9_-]{6,})/)||h.match(/\\/video\\/(\\d{6,})/)||h.match(/\\/reels?\\/([A-Za-z0-9_-]{5,})/)||h.match(/\\/p\\/([A-Za-z0-9_-]{5,})/)||h.match(/\\/status\\/(\\d{5,})/)||h.match(/\\/videos?\\/([A-Za-z0-9_-]{5,})/);" + "\n"
+        + " return m?m[1]:h.split('#')[0];" + "\n"
+        + "}" + "\n"
+        + "function cardOf(a){" + "\n"
+        + " var e=a;" + "\n"
+        + " for(var i=0;i<8&&e;i++){var r=e.getBoundingClientRect();if(r.width>=160&&r.height>=110)return e;e=e.parentElement;}" + "\n"
+        + " return a.parentElement;" + "\n"
+        + "}" + "\n"
+        + "function add(){" + "\n"
+        + " var as=document.querySelectorAll(SEL);" + "\n"
+        + " for(var i=0;i<as.length;i++){" + "\n"
+        + "  var a=as[i];" + "\n"
+        + "  if(a.__nz)continue;" + "\n"
+        + "  if(a.querySelector('a'))continue;" + "\n"
+        + "  var r=a.getBoundingClientRect();" + "\n"
+        + "  if(r.width<80||r.height<60)continue;" + "\n"
+        + "  var href=a.href||'';" + "\n"
+        + "  if(!/^https?:/i.test(href))continue;" + "\n"
+        + "  var id=idOf(href);" + "\n"
+        + "  if(seen[id]){a.__nz=1;continue;}" + "\n"
+        + "  var c=cardOf(a);" + "\n"
+        + "  if(!c||c.__nzb){a.__nz=1;continue;}" + "\n"
+        + "  seen[id]=1;c.__nzb=1;a.__nz=1;" + "\n"
+        + "  if(getComputedStyle(c).position==='static')c.style.position='relative';" + "\n"
+        + "  var cr=c.getBoundingClientRect();" + "\n"
+        + "  var big=cr.height>window.innerHeight*0.5;" + "\n"
+        + "  var b=document.createElement('button');" + "\n"
+        + "  b.innerHTML=ICON;" + "\n"
+        + "  b.setAttribute('aria-label','download');" + "\n"
+        + "  b.style.cssText='position:absolute;width:42px;height:42px;border-radius:21px;border:0;background:#7C3AED;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:0;'" + "\n"
+        + "   +(big?'left:12px;bottom:110px':'right:8px;bottom:8px');" + "\n"
+        + "  (function(h){b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();Nazz.dl(h);},true);})(href);" + "\n"
+        + "  c.appendChild(b);" + "\n"
+        + " }" + "\n"
+        + " var total=document.querySelectorAll('button[aria-label=\"download\"]').length;" + "\n"
+        + " try{Nazz.arrows(total);}catch(e){}" + "\n"
+        + "}" + "\n"
+        + "add();setInterval(add,1500);" + "\n"
+        + "})();";
 
     /** TikTok's phone page fires its own app scheme (snssdk1233://) on every video and the WebView cannot open it,
      *  so the TikTok tab only asks for the desktop page, which has no app links. */
@@ -52,6 +84,7 @@ public class LoginActivity extends BaseActivity {
     private ProgressBar progress;
     private float d;
     private String phoneUa;
+    private ExtendedFloatingActionButton fab;
 
     /** Picks the user agent for the page being opened: desktop for TikTok, the phone's own everywhere else. */
     private void applyUa(String url) {
@@ -170,6 +203,10 @@ public class LoginActivity extends BaseActivity {
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Object() {
+            /** Called by the page script: the floating button steps aside once a video has its own arrow. */
+            @android.webkit.JavascriptInterface public void arrows(final int n) {
+                runOnUiThread(() -> { if (fab != null) fab.setVisibility(n > 0 ? View.GONE : View.VISIBLE); });
+            }
             @android.webkit.JavascriptInterface public void dl(final String u) {
                 if (u == null || !u.startsWith("http")) return;
                 // the sheet opens over this page; the page itself stays exactly where it is
@@ -200,7 +237,7 @@ public class LoginActivity extends BaseActivity {
 
         FrameLayout fl = new FrameLayout(this);
         fl.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        ExtendedFloatingActionButton fab = new ExtendedFloatingActionButton(this);
+        fab = new ExtendedFloatingActionButton(this);
         fab.setText(S.tr("تنزيل", "Download"));
         fab.setIconResource(R.drawable.ic_nav_download);
         fab.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.primary)));
