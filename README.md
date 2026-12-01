@@ -21,6 +21,11 @@
 
 ![Overview](docs/overview.png)
 
+## What's new in 1.8 · الجديد في 1.8
+
+- **Top tabs show their full names.** The tab row had been squeezing every tab to the width of its icon, which is why names were cut (Searc, YouTi, Facet). Each tab now gets a real width from its own label, the text is 15sp and the icons are larger. If all the tabs fit they share the width evenly; if not, the row scrolls sideways, and no name is ever cut. · **التبويبات العلوية تعرض أسماءها كاملة.** كان الصف يضغط كل تبويب إلى عرض أيقونته، ولهذا كانت الأسماء تُقطع (Searc وYouTi وFacet). الآن يأخذ كل تبويب عرضاً حقيقياً حسب اسمه، والخط 15sp والأيقونات أكبر. إذا اتسعت كل التبويبات تتقاسم العرض بالتساوي، وإلا يتحرك الصف جانبياً، ولا يُقطع أي اسم.
+- Everything else is the same as 1.7. · كل شيء آخر كما هو في 1.7.
+
 ## What's new in 1.7 · الجديد في 1.7
 
 - **Faster Analyzing for YouTube.** The app now asks YouTube two different ways at the same moment and uses whichever answers first, instead of waiting for one refusal before trying the next, and it remembers the way that worked last time. Before, a refused first try could add many seconds. The time still depends on your connection and on YouTube. · **تحليل أسرع ليوتيوب.** يسأل التطبيق يوتيوب الآن بطريقتين مختلفتين في اللحظة نفسها ويأخذ أسرع جواب، بدل انتظار رفض الأولى قبل تجربة الثانية، ويتذكر الطريقة التي نجحت آخر مرة. كان الرفض الأول يضيف ثواني كثيرة. ويبقى الزمن معتمداً على اتصالك وعلى يوتيوب.
@@ -116,7 +121,7 @@ Files are saved under `Download/Nazzilha/Video`, `Download/Nazzilha/Audio` and `
 
 ## Install · التثبيت
 
-> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.7. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.7. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
+> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.8. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.8. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
 
 1. Download `Nazzilha.apk` from the [latest release](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
 2. Open it on the phone and allow "install from this source" when asked.
