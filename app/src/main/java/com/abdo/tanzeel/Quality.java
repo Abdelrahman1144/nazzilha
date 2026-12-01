@@ -680,7 +680,7 @@ final class Quality {
             for (int h : c.heights) if (h <= 720) return "v:" + h;
             return "v:" + c.heights.get(0);
         }
-        return "a_mp3";
+        return "a_m4a";
     }
 
     /** Fills the open sheet from one shared extraction; the result is cached for the next open. */
@@ -1065,7 +1065,7 @@ final class Quality {
         it.url = c.url; it.title = c.title == null ? c.url : c.title;
         it.thumb = c.thumb; it.label = chosen.label;
         it.audio = chosen.audio; it.m4a = chosen.m4a;
-        it.fmt = chosen.audio ? "bestaudio/best" : MainActivity.fmtFor(chosen.h);
+        it.fmt = chosen.audio ? "bestaudio" : MainActivity.fmtFor(chosen.h);
         it.infoJson = c.infoJson;
         if (c.direct != null) {
             // the safety net's answer is a ready file link, not an extractor result
@@ -1078,6 +1078,8 @@ final class Quality {
         DownloadService.start(s.act, it.id);
         S.put("last_h", chosen.audio ? (chosen.m4a ? -2 : -1) : chosen.h);
         Toast.makeText(s.act, S.tr("بدأ التنزيل", "Download started"), Toast.LENGTH_SHORT).show();
+        if ("a_mp3".equals(chosen.key))
+            Toast.makeText(s.act, S.tr("تحويل MP3 يأخذ وقتًا مع المقاطع الطويلة؛ «سريع» لا يحوّل شيئًا", "MP3 conversion takes a while on long tracks; Fast converts nothing"), Toast.LENGTH_LONG).show();
         if (s.dialog != null) s.dialog.dismiss();
         // He stays on the page: a short violet bar says the download started and offers the way to it.
         if (s.act instanceof LoginActivity) ((LoginActivity) s.act).downloaded();

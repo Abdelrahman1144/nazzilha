@@ -153,7 +153,7 @@ public class MainActivity extends BaseActivity {
         it.id = java.util.UUID.randomUUID().toString().substring(0, 12);
         it.url = url; it.title = url;
         it.audio = audio; it.m4a = false;
-        it.fmt = audio ? "bestaudio/best" : fmtFor(maxH);
+        it.fmt = audio ? "bestaudio" : fmtFor(maxH);
         it.label = audio ? S.tr("صوت (MP3)", "Audio (MP3)") : S.tr("فيديو", "Video");
         it.status = Item.QUEUED; it.created = System.currentTimeMillis();
         Cookies.export(this);

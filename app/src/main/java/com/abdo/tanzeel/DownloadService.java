@@ -138,7 +138,19 @@ public class DownloadService extends Service {
                 if (fresh == null) throw t;
                 it.infoJson = fresh;
                 seg[0] = 0;
-                exec(buildRequest(it, dir), it, seg);
+                try {
+                    exec(buildRequest(it, dir), it, seg);
+                } catch (Throwable t2) {
+                    // Truly no audio-only stream for this link: as a last resort for MP3, take the video
+                    // file and convert it, saying so on the card instead of silently pulling gigabytes.
+                    if (it.status == Item.CANCELED || !retriable(t2) || !it.audio || it.m4a) throw t2;
+                    it.phase = S.tr("لا يوجد صوت منفصل: تنزيل الفيديو ثم استخراج الصوت", "No separate audio: downloading the video, then extracting the sound");
+                    Store.changed(true);
+                    deleteContents(dir);
+                    YoutubeDLRequest rb = buildRequest(it, dir);
+                    rb.addOption("-f", "b");   // later -f wins
+                    exec(rb, it, seg);
+                }
             }
             if (it.status == Item.CANCELED) return;
             File best = null;
@@ -192,15 +204,18 @@ public class DownloadService extends Service {
         // Fetch split streams in parallel, and open several connections for a single stream: on a phone
         // the round-trip time, not the bandwidth, is what makes a download feel slow.
         r.addOption("--concurrent-fragments", "8");
-        r.addOption("--http-chunk-size", "10M");
+        r.addOption("--http-chunk-size", it.audio ? "4M" : "10M");   // smaller audio chunks: every range request gets a fresh throttle budget
         if (S.speedKb() > 0) r.addOption("-r", S.speedKb() + "K");
         r.addOption("-o", dir.getAbsolutePath() + "/%(title).80s.%(ext)s");
         if (it.audio) {
-            r.addOption("-f", it.m4a ? "ba[ext=m4a]/ba/b" : "bestaudio/best");
+            // Audio-only streams only: the old /best fallback quietly pulled the whole video file
+            // (hundreds of MB) whenever an analysis listed no audio format, which read as "audio is very slow".
+            r.addOption("-f", it.m4a ? "ba[ext=m4a]/ba" : "bestaudio");
             if (!it.m4a) {
                 r.addOption("-x");
                 r.addOption("--audio-format", "mp3");
-                r.addOption("--audio-quality", "0");
+                // LAME is the whole conversion cost; V4 is still high-quality VBR and encodes clearly faster than V0.
+                r.addOption("--audio-quality", "4");
             }
         } else {
             r.addOption("-f", it.fmt);
