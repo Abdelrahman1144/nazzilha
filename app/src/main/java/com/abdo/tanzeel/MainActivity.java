@@ -129,18 +129,57 @@ public class MainActivity extends BaseActivity {
             com.google.android.material.bottomnavigation.BottomNavigationView nav = findViewById(R.id.bottomNav);
             nav.setSelectedItemId(tab == 1 ? R.id.nav_play : tab == 2 ? R.id.nav_settings : R.id.nav_download);
         }
-        if (i != null && Intent.ACTION_SEND.equals(i.getAction())) {
+        if (i != null && (Intent.ACTION_SEND.equals(i.getAction()) || Intent.ACTION_VIEW.equals(i.getAction()))) {
+            // every way a link can arrive: shared text from any app, an opened YouTube link, or a patched
+            // YouTube client's external-downloader intent
             String t = i.getStringExtra(Intent.EXTRA_TEXT);
-            final String u = extractUrl(t);
+            if (t == null && i.getData() != null) t = i.getData().toString();
+            final String u = Quality.normalize(extractUrl(t));
+            if (u == null) return;
+            String type = i.getStringExtra("TYPE");
+            if (i.getBooleanExtra("BACKGROUND", false) && type != null) {
+                // a downloader that supports quick download is asked to queue with no window
+                quickDownload(u, "audio".equals(type), i.getIntExtra("VIDEO_QUALITY", 1080));
+                return;
+            }
             // a link shared from another app goes straight to the download sheet
-            if (u != null) etLink.post(() -> { etLink.setText(u); Quality.show(this, u); });
+            etLink.post(() -> { etLink.setText(u); Quality.show(this, u); });
         }
+    }
+
+    /** Queues a shared link without opening the sheet (the external-downloader quick action). */
+    private void quickDownload(String url, boolean audio, int maxH) {
+        Item it = new Item();
+        it.id = java.util.UUID.randomUUID().toString().substring(0, 12);
+        it.url = url; it.title = url;
+        it.audio = audio; it.m4a = false;
+        it.fmt = audio ? "bestaudio/best" : fmtFor(maxH);
+        it.label = audio ? S.tr("صوت (MP3)", "Audio (MP3)") : S.tr("فيديو", "Video");
+        it.status = Item.QUEUED; it.created = System.currentTimeMillis();
+        Cookies.export(this);
+        Store.add(it);
+        DownloadService.start(this, it.id);
+        android.widget.Toast.makeText(this, S.tr("بدأ التنزيل", "Download started"), android.widget.Toast.LENGTH_SHORT).show();
+        showTabDownloads();
+    }
+
+    private void showTabDownloads() {
+        tab = 1;
+        showTab();
+        com.google.android.material.bottomnavigation.BottomNavigationView nav = findViewById(R.id.bottomNav);
+        if (nav != null) nav.setSelectedItemId(R.id.nav_play);
     }
 
     static String extractUrl(String t) {
         if (t == null) return null;
         Matcher m = Pattern.compile("https?://\\S+").matcher(t);
-        return m.find() ? m.group() : null;
+        String first = null;
+        while (m.find()) {
+            String u = m.group();
+            if (first == null) first = u;
+            if (Quality.youtube(u)) return u;   // shared text can hold several links: the video's link wins
+        }
+        return first;
     }
 
     private void openSite(String url) {
@@ -299,7 +338,7 @@ public class MainActivity extends BaseActivity {
 
     private void analyze() {
         String raw = etLink.getText() == null ? "" : etLink.getText().toString();
-        String url = extractUrl(raw);
+        String url = Quality.normalize(extractUrl(raw));
         if (url == null) { showError(S.tr("الصق رابطاً صحيحاً يبدأ بـ http", "Paste a valid link starting with http")); return; }
         showError(null);
         resultBox.setVisibility(View.GONE);

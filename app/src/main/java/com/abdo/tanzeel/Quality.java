@@ -255,8 +255,41 @@ final class Quality {
         int color(int id) { return act.getColor(id); }
     }
 
+    /**
+     * One canonical YouTube form for every path, so a link acts the same however it arrives:
+     * youtu.be short links, bare youtube.com without www, shorts, and watch links all become the same
+     * watch URL. Tracking extras like ?si= are dropped. Anything not YouTube passes through unchanged.
+     */
+    static String normalize(String url) {
+        if (url == null) return null;
+        try {
+            java.net.URI u = new java.net.URI(url);
+            String h = u.getHost();
+            if (h == null) return url;
+            h = h.toLowerCase(Locale.ROOT);
+            String id = null;
+            if (h.equals("youtu.be")) {
+                String p = u.getPath();
+                if (p != null && p.length() > 1) id = p.substring(1);
+            } else if (h.equals("youtube.com") || h.endsWith(".youtube.com")) {
+                String p = u.getPath() == null ? "" : u.getPath();
+                if (p.startsWith("/shorts/") && p.length() > 8) {
+                    id = p.substring(8);
+                } else if (p.equals("/watch")) {
+                    String q = u.getRawQuery();
+                    if (q != null) for (String kv : q.split("&")) {
+                        if (kv.startsWith("v=")) { id = kv.substring(2); break; }
+                    }
+                }
+            }
+            if (id != null && id.matches("[A-Za-z0-9_\\-]{6,20}")) return "https://www.youtube.com/watch?v=" + id;
+        } catch (Throwable ignored) {}
+        return url;
+    }
+
     /** Opens the sheet over whatever the person is looking at. */
-    static void show(final Activity act, final String url) {
+    static void show(final Activity act, String rawUrl) {
+        final String url = normalize(rawUrl);
         if (act == null || url == null || act.isFinishing()) return;
         final Sheet s = new Sheet();
         s.act = act; s.url = url;
@@ -704,7 +737,8 @@ final class Quality {
      * Resolves a video page in the background as soon as the browser lands on it, so the sheet usually
      * opens already filled instead of starting a wait.
      */
-    static void prefetch(final Context c, final String url) {
+    static void prefetch(final Context c, String rawUrl) {
+        final String url = normalize(rawUrl);
         if (c == null || url == null || !videoPage(url)) return;
         synchronized (CACHE) { if (CACHE.containsKey(url)) return; }
         if (Store.hasActive()) return;              // never compete with a download that is already running
