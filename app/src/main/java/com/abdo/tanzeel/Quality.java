@@ -819,7 +819,7 @@ final class Quality {
                 }
             }
             if (out == null) throw last instanceof Exception ? (Exception) last : new Exception(last);
-            String json = firstJson(out);
+            String json = completeYoutube(c, url, dir, out);
             if (json == null) throw new Exception(S.tr("لم يرجع المحرك بيانات عن هذا الرابط.", "The engine returned no data for this link."));
             Cached r = cachedFromJson(url, json);
             try {
@@ -946,14 +946,71 @@ final class Quality {
         } else if (youtube(url)) {
             // YouTube asks most clients for a proof token now, and without it returns only 360p or links that
             // refuse to download. These client sets answer without that token.
-            if (mode == 2) r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,tv_embedded,web_embedded");
-            else if (mode == 3) r.addOption("--extractor-args", "youtube:player_client=android_vr,android_sdkless");
+            if (mode == 2) r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,android_vr,tv_embedded,web_embedded,android_music");
+            else if (mode == 3) r.addOption("--extractor-args", "youtube:player_client=android_vr,android_sdkless,android_music");
             else if (mode == 4) cookies = false;  // saved cookies can be what gets flagged: try with none
         }
         r.addOption("-J");                       // one extraction, printed as json
         r.addOption("--skip-download");
         if (cookies) Cookies.apply(c, r, dir);
         return YoutubeDL.getInstance().execute(r, "info_" + Integer.toHexString(url.hashCode()) + "_" + mode).getOut();
+    }
+
+    /**
+     * Some YouTube answers list video heights but no audio-only stream and no captions (the tv client
+     * withholds them for some videos): audio rows then show no size, audio downloads pull the video file,
+     * and the subtitles block stays hidden. When the answer looks like that, one more ask is made with the
+     * clients that send audio streams, and the missing audio formats and captions are merged into the
+     * saved answer.
+     */
+    private static String completeYoutube(Context c, String url, File dir, String out) {
+        String json = firstJson(out);
+        if (json == null || !youtube(url)) return json;
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(json);
+            org.json.JSONArray fs = o.optJSONArray("formats");
+            boolean hasAudio = false;
+            if (fs != null) for (int i = 0; i < fs.length(); i++) {
+                if (isAudioOnly(fs.getJSONObject(i))) { hasAudio = true; break; }
+            }
+            boolean hasCaps = false;
+            org.json.JSONObject subs = o.optJSONObject("subtitles");
+            if (subs != null && subs.length() > 0) hasCaps = true;
+            org.json.JSONObject auto = o.optJSONObject("automatic_captions");
+            if (auto != null) for (java.util.Iterator<String> k = auto.keys(); k.hasNext(); ) {
+                if (k.next().endsWith("-orig")) { hasCaps = true; break; }
+            }
+            if (hasAudio && hasCaps) return json;
+            File d = new File(dir, "ma");
+            d.mkdirs();
+            String top = firstJson(runInfo(c, url, d, 3));
+            if (top == null) return json;
+            org.json.JSONObject a = new org.json.JSONObject(top);
+            if (!hasAudio && fs != null) {
+                java.util.HashSet<String> ids = new java.util.HashSet<>();
+                for (int i = 0; i < fs.length(); i++) ids.add(fs.getJSONObject(i).optString("format_id"));
+                org.json.JSONArray af = a.optJSONArray("formats");
+                if (af != null) for (int i = 0; i < af.length(); i++) {
+                    org.json.JSONObject f = af.getJSONObject(i);
+                    if (isAudioOnly(f) && ids.add(f.optString("format_id"))) fs.put(f);
+                }
+            }
+            if (!hasCaps) {
+                org.json.JSONObject s2 = a.optJSONObject("subtitles");
+                if (s2 != null && s2.length() > 0) o.put("subtitles", s2);
+                org.json.JSONObject a2 = a.optJSONObject("automatic_captions");
+                if (a2 != null && a2.length() > 0) o.put("automatic_captions", a2);
+            }
+            return o.toString();
+        } catch (Throwable t) {
+            return json;
+        }
+    }
+
+    private static boolean isAudioOnly(org.json.JSONObject f) {
+        String vc = f.optString("vcodec", "none");
+        String ac = f.optString("acodec", "none");
+        return (vc == null || vc.isEmpty() || "none".equals(vc)) && ac != null && !ac.isEmpty() && !"none".equals(ac);
     }
 
     /** The json object the extractor printed, skipping any other lines it may have written. */
@@ -1020,7 +1077,7 @@ final class Quality {
                 try {
                     File d = new File(dir, "r" + m);
                     d.mkdirs();
-                    String json = firstJson(runInfo(c, url, d, m));
+                    String json = completeYoutube(c, url, dir, runInfo(c, url, d, m));
                     if (json == null) continue;
                     File jf = new File(dir, "i" + Integer.toHexString(url.hashCode()) + ".json");
                     java.io.FileWriter w = new java.io.FileWriter(jf);

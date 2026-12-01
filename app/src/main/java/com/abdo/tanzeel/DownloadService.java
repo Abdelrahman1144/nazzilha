@@ -126,6 +126,7 @@ public class DownloadService extends Service {
             final int[] seg = {0};
             try {
                 exec(buildRequest(it, dir), it, seg);
+                checkAudioOutcome(it, dir);
             } catch (Throwable t) {
                 if (it.status == Item.CANCELED || !retriable(t)) throw t;
                 // The saved analysis can hand the site a link it no longer honors: analyze fresh with the
@@ -140,26 +141,27 @@ public class DownloadService extends Service {
                 seg[0] = 0;
                 try {
                     exec(buildRequest(it, dir), it, seg);
+                    checkAudioOutcome(it, dir);
                 } catch (Throwable t2) {
-                    // Truly no audio-only stream for this link: as a last resort for MP3, take the video
-                    // file and convert it, saying so on the card instead of silently pulling gigabytes.
-                    if (it.status == Item.CANCELED || !retriable(t2) || !it.audio || it.m4a) throw t2;
+                    // Truly no audio-only stream for this link: as a last resort, take the smallest file
+                    // that still carries sound and extract the audio, saying so on the card instead of
+                    // silently pulling gigabytes. Works for MP3 and for Fast (m4a).
+                    if (it.status == Item.CANCELED || !retriable(t2) || !it.audio) throw t2;
                     it.phase = S.tr("لا يوجد صوت منفصل: تنزيل الفيديو ثم استخراج الصوت", "No separate audio: downloading the video, then extracting the sound");
                     Store.changed(true);
                     deleteContents(dir);
                     YoutubeDLRequest rb = buildRequest(it, dir);
-                    rb.addOption("-f", "b");   // later -f wins
+                    rb.addOption("-f", "w[vcodec!=none][acodec!=none][height>=360]/w[vcodec!=none][acodec!=none]/w[acodec!=none]/w");   // later -f wins
+                    if (it.m4a) {
+                        rb.addOption("-x");
+                        rb.addOption("--audio-format", "m4a");
+                    }
                     exec(rb, it, seg);
+                    checkAudioOutcome(it, dir);
                 }
             }
             if (it.status == Item.CANCELED) return;
-            File best = null;
-            File[] fs = dir.listFiles();
-            if (fs != null) for (File f : fs) {
-                String n = f.getName();
-                if (n.endsWith(".part") || n.endsWith(".ytdl")) continue;
-                if (best == null || f.length() > best.length()) best = f;
-            }
+            File best = biggest(dir);
             if (best == null) throw new Exception(S.tr("لم يتم العثور على الملف الناتج", "Output file not found"));
             it.uri = saveMedia(best, it.audio);
             it.progress = 100; it.status = Item.DONE;
@@ -180,7 +182,34 @@ public class DownloadService extends Service {
         String l = String.valueOf(t.getMessage()).toLowerCase(java.util.Locale.ROOT);
         return l.contains("http error 403") || l.contains("http error 429") || l.contains("403: forbidden")
                 || l.contains("refused") || l.contains("requested format") || l.contains("format is not available")
-                || l.contains("data blocks");   // the picked stream answered with no bytes: a fresh analysis picks another
+                || l.contains("data blocks")   // the picked stream answered with no bytes: a fresh analysis picks another
+                || l.contains("audio stream missing");   // an audio pick produced a video file: heal, then convert
+    }
+
+    /** The biggest finished file in the download dir, ignoring partial downloads. */
+    private static File biggest(File dir) {
+        File best = null;
+        File[] fs = dir.listFiles();
+        if (fs != null) for (File f : fs) {
+            String n = f.getName();
+            if (n.endsWith(".part") || n.endsWith(".ytdl")) continue;
+            if (best == null || f.length() > best.length()) best = f;
+        }
+        return best;
+    }
+
+    /**
+     * An audio pick must end in an audio file: a video container here means the site offered no audio-only
+     * stream, so the download is treated as refused and the fresh-analysis retry / convert path runs.
+     */
+    private static void checkAudioOutcome(Item it, File dir) throws Exception {
+        if (!it.audio) return;
+        File best = biggest(dir);
+        if (best == null) return;
+        String n = best.getName().toLowerCase(java.util.Locale.ROOT);
+        if (n.endsWith(".mp4") || n.endsWith(".mkv") || n.endsWith(".mov") || n.endsWith(".3gp")
+                || n.endsWith(".flv") || n.endsWith(".avi") || n.endsWith(".ts"))
+            throw new Exception("audio stream missing: the site offered only video files for this link");
     }
 
     private YoutubeDLRequest buildRequest(Item it, File dir) throws Exception {
@@ -200,7 +229,7 @@ public class DownloadService extends Service {
             r.addOption("--load-info-json", it.infoJson);
         } else if (Quality.youtube(it.url)) {
             // Fresh analysis at download time: ask the clients that do not need a proof token.
-            r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,tv_embedded,web_embedded");
+            r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,android_vr,tv_embedded,web_embedded,android_music");
         }
         // Fetch split streams in parallel, and open several connections for a single stream: on a phone
         // the round-trip time, not the bandwidth, is what makes a download feel slow.
@@ -279,7 +308,7 @@ public class DownloadService extends Service {
         Cookies.apply(this, r, dir);
         boolean known = it.infoJson != null && new File(it.infoJson).exists();
         if (known) r.addOption("--load-info-json", it.infoJson);
-        else if (Quality.youtube(it.url)) r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,tv_embedded,web_embedded");
+        else if (Quality.youtube(it.url)) r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,android_vr,tv_embedded,web_embedded,android_music");
         r.addOption(it.subsAuto ? "--write-auto-subs" : "--write-subs");
         r.addOption("--sub-langs", it.subs);
         r.addOption("--sub-format", "vtt/srv3/srv2/srv1/best");
