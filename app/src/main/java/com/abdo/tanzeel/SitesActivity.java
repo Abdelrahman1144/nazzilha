@@ -66,28 +66,29 @@ public class SitesActivity extends BaseActivity {
     }
 
     private View card(final Sites.Site s) {
-        FrameLayout card = new FrameLayout(this);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);      // icon and name on the left, button on the right, in every language
         card.setBackgroundResource(R.drawable.card_bg);
+        card.setPadding(dp(16), dp(12), dp(14), dp(12));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cp.bottomMargin = dp(10);
         card.setLayoutParams(cp);
 
         ImageView logo = new ImageView(this);
         logo.setImageResource(s.icon);
-        logo.setAlpha(0.13f);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(96), dp(96), Gravity.BOTTOM | Gravity.START);
-        lp.setMargins(dp(6), 0, 0, dp(2));
-        card.addView(logo, lp);
+        logo.setColorFilter(getColor(R.color.primary));
+        card.addView(logo, new LinearLayout.LayoutParams(dp(36), dp(36)));
 
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(18), dp(14), dp(18), dp(14));
         TextView name = new TextView(this);
         name.setText(s.name());
         name.setTextSize(17);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setTextColor(getColor(R.color.text));
-        col.addView(name);
+        name.setPadding(dp(14), 0, dp(8), 0);
+        card.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
         MaterialButton how = new MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle);
         how.setText(S.tr("كيف أبدأ", "How to start"));
         how.setTextSize(14);
@@ -95,10 +96,7 @@ public class SitesActivity extends BaseActivity {
         how.setInsetTop(0); how.setInsetBottom(0);
         how.setTextColor(getColor(R.color.primary));
         how.setOnClickListener(v -> startActivity(new Intent(this, HowToActivity.class).putExtra("site", s.key)));
-        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
-        hp.topMargin = dp(8);
-        col.addView(how, hp);
-        card.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(how, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)));
 
         card.setOnClickListener(v -> open(s));
         return card;
