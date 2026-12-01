@@ -164,38 +164,36 @@ public class MainActivity extends BaseActivity {
         // if all of them fit on screen they share the width equally, otherwise the row scrolls. Names are never cut.
         android.text.TextPaint tp = new android.text.TextPaint();
         tp.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        final float labelSp = 14f;
+        final float labelSp = 15f;
         tp.setTextSize(labelSp * getResources().getDisplayMetrics().scaledDensity);
         int rowPad = (int) (8 * d);
         int need = 0;
         int[] widths = new int[t.length];
         for (int i = 0; i < t.length; i++) {
-            widths[i] = Math.max((int) (56 * d), (int) Math.ceil(tp.measureText(t[i][0])) + (int) (20 * d));
+            widths[i] = Math.max((int) (64 * d), (int) Math.ceil(tp.measureText(t[i][0])) + (int) (28 * d));
             need += widths[i];
         }
         final boolean evenWidth = need <= getResources().getDisplayMetrics().widthPixels - rowPad * 2;
+        if (evenWidth) {
+            // everything fits: hand out the spare width evenly, in real pixels (a weight does not work inside a scroll view)
+            int spare = (getResources().getDisplayMetrics().widthPixels - rowPad * 2 - need) / t.length;
+            for (int i = 0; i < t.length; i++) widths[i] += spare;
+        }
         for (int i = 0; i < t.length; i++) {
             final String[] x = t[i];
             final int idx = i;
             android.widget.LinearLayout col = new android.widget.LinearLayout(this);
             col.setOrientation(android.widget.LinearLayout.VERTICAL); col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-            int icon = (int) (32 * d);
+            int icon = (int) (36 * d);
             col.setPadding((int) (2 * d), 0, (int) (2 * d), 0);
             col.setClipChildren(false);
             col.setClipToPadding(false);
-            if (evenWidth) {
-                // equal share of the full width: the row runs edge to edge
-                col.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
-                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            } else {
-                // a name that cannot fit even at the smallest size: natural width, and the row scrolls
-                col.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
-                        widths[idx], android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
-            }
+            col.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+                    widths[idx], android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
             ImageView ic = new ImageView(this);
             ic.setImageResource(icons[i]); ic.setColorFilter(getColor(R.color.primary));
             ic.setPadding(0, (int) (10 * d), 0, 0);
-            col.addView(ic, new android.widget.LinearLayout.LayoutParams(icon, icon));
+            col.addView(ic, new android.widget.LinearLayout.LayoutParams(icon, icon + (int) (10 * d)));
             TextView tv = new TextView(this);
             tv.setText(x[0]); tv.setTextSize(labelSp); tv.setGravity(android.view.Gravity.CENTER);
             tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
