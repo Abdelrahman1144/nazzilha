@@ -216,21 +216,7 @@ public class MainActivity extends BaseActivity {
             col.setOnClickListener(v -> {
                 if (x[1].isEmpty()) { etLink.requestFocus(); ((android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(etLink, 0); }
                 else if (x[1].equals("more")) {
-                    androidx.appcompat.widget.PopupMenu pm = new androidx.appcompat.widget.PopupMenu(this, v);
-                    String[][] mm = {{S.tr("سناب شات", "Snapchat"), "https://www.snapchat.com/"}, {"X", "https://x.com/"}, {"Reddit", "https://www.reddit.com/"}, {"Pinterest", "https://www.pinterest.com/"}, {"Vimeo", "https://vimeo.com/"}, {"Dailymotion", "https://www.dailymotion.com/"}};
-                    int[] marks = {R.drawable.ic_t_snapchat, R.drawable.ic_t_x, R.drawable.ic_t_reddit,
-                            R.drawable.ic_t_pinterest, R.drawable.ic_t_vimeo, R.drawable.ic_t_dailymotion};
-                    pm.setForceShowIcon(true);
-                    android.view.MenuItem hw = pm.getMenu().add(0, 100, -1, S.tr("كيف أنزّل", "How to download"));
-                    hw.setIcon(R.drawable.ic_nav_download);
-                    hw.setIconTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.primary)));
-                    for (int k = 0; k < mm.length; k++) { android.view.MenuItem mi0 = pm.getMenu().add(0, k, k, mm[k][0]); mi0.setIcon(marks[k]); mi0.setIconTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.primary))); }
-                    pm.setOnMenuItemClickListener(mi -> {
-                        if (mi.getItemId() == 100) { startActivity(new Intent(this, SitesActivity.class)); return true; }
-                        openSite(mm[mi.getItemId()][1]);
-                        return true;
-                    });
-                    pm.show();
+                    showMore();
                 } else openSite(x[1]);
             });
             row.addView(col);
@@ -244,6 +230,49 @@ public class MainActivity extends BaseActivity {
         };
         findViewById(R.id.btnSearch).setOnClickListener(v -> go.run());
         etLink.setOnEditorActionListener((v, a, e) -> { go.run(); return true; });
+    }
+
+    /** The More list: a plain dialog of rows, so no menu-icon machinery can fail when it opens. */
+    private void showMore() {
+        try {
+            final String[][] mm = {{S.tr("كيف أنزّل", "How to download"), "howto"}, {S.tr("سناب شات", "Snapchat"), "https://www.snapchat.com/"}, {"X", "https://x.com/"}, {"Reddit", "https://www.reddit.com/"}, {"Pinterest", "https://www.pinterest.com/"}, {"Vimeo", "https://vimeo.com/"}, {"Dailymotion", "https://www.dailymotion.com/"}};
+            final int[] marks = {R.drawable.ic_nav_download, R.drawable.ic_t_snapchat, R.drawable.ic_t_x, R.drawable.ic_t_reddit,
+                    R.drawable.ic_t_pinterest, R.drawable.ic_t_vimeo, R.drawable.ic_t_dailymotion};
+            final android.app.Dialog dlg = new android.app.Dialog(this);
+            android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+            box.setOrientation(android.widget.LinearLayout.VERTICAL);
+            box.setPadding(dp(8), dp(12), dp(8), dp(12));
+            box.setBackgroundColor(getColor(R.color.surface));
+            for (int k = 0; k < mm.length; k++) {
+                final String[] it = mm[k];
+                android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(16), dp(12), dp(24), dp(12));
+                ImageView ic = new ImageView(this);
+                ic.setImageResource(marks[k]);
+                ic.setColorFilter(getColor(R.color.primary));
+                row.addView(ic, new android.widget.LinearLayout.LayoutParams(dp(28), dp(28)));
+                TextView tv = new TextView(this);
+                tv.setText(it[0]); tv.setTextSize(17); tv.setTextColor(getColor(R.color.text));
+                tv.setPadding(dp(16), 0, 0, 0);
+                row.addView(tv);
+                row.setOnClickListener(v -> {
+                    dlg.dismiss();
+                    try {
+                        if (it[1].equals("howto")) startActivity(new Intent(this, SitesActivity.class));
+                        else openSite(it[1]);
+                    } catch (Throwable e) {
+                        android.widget.Toast.makeText(this, S.tr("تعذّر فتح هذه الصفحة", "Could not open this page"), android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                });
+                box.addView(row);
+            }
+            dlg.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+            dlg.setContentView(box);
+            dlg.show();
+        } catch (Throwable e) {
+            android.widget.Toast.makeText(this, S.tr("تعذّر فتح القائمة", "Could not open the list"), android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void paste() {

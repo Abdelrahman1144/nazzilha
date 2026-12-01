@@ -270,6 +270,13 @@ public class LoginActivity extends BaseActivity {
         WebSettings ws = web.getSettings();
         ws.setJavaScriptEnabled(true);
         ws.setDomStorageEnabled(true);
+        ws.setDatabaseEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);   // feeds such as TikTok's start their video without a tap
+        try {
+            // the WebView normally tells every site which app it lives in (X-Requested-With); TikTok and Google treat that as an embedded browser
+            if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST))
+                androidx.webkit.WebSettingsCompat.setRequestedWithHeaderOriginAllowList(ws, java.util.Collections.<String>emptySet());
+        } catch (Throwable ignored) { }
         phoneUa = ws.getUserAgentString().replace("; wv", "");
         ws.setUserAgentString(phoneUa);
         CookieManager cm = CookieManager.getInstance();
