@@ -303,10 +303,11 @@ public class MainActivity extends BaseActivity {
                 box.addView(row);
             }
             TextView credit = new TextView(this);
-            String by = "Developer by AbdElrahman ♥";
+            String by = "Developer by ᎪᏰᎠᎬᏞᏒᎪᎻᎷᎪᏁ \u2665";
             android.text.SpannableString cs = new android.text.SpannableString(by);
             cs.setSpan(new android.text.style.ForegroundColorSpan(0xFFE53935), by.length() - 1, by.length(), 0);
             credit.setText(cs);
+            try { credit.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(this, R.font.noto_cherokee)); } catch (Throwable ignored) {}
             credit.setTextColor(getColor(R.color.text2)); credit.setTextSize(13);
             credit.setGravity(android.view.Gravity.CENTER);
             credit.setPadding(dp(16), dp(10), dp(16), dp(4));

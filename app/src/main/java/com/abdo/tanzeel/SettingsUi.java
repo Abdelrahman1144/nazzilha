@@ -75,10 +75,11 @@ public class SettingsUi {
         box.addView(note);
 
         TextView credit = new TextView(a);
-        String name = "AbdElrahman ♥";
+        String name = "ᎪᏰᎠᎬᏞᏒᎪᎻᎷᎪᏁ \u2665";
         android.text.SpannableString cs = new android.text.SpannableString(name);
         cs.setSpan(new android.text.style.ForegroundColorSpan(0xFFE53935), name.length() - 1, name.length(), 0);
         credit.setText(cs);
+        try { credit.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(a, R.font.noto_cherokee)); } catch (Throwable ignored) {}
         credit.setTextColor(a.getColor(R.color.text2)); credit.setTextSize(14);
         credit.setGravity(Gravity.CENTER);
         credit.setPadding(dp(24), dp(20), dp(24), dp(28));
