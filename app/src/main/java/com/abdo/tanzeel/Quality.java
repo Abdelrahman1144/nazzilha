@@ -594,14 +594,18 @@ final class Quality {
             dir.mkdirs();
             String out = null;
             Throwable last = null;
-            for (int attempt = 0; attempt < 2; attempt++) {
+            int tries = youtube(url) ? 5 : 2;
+            for (int attempt = 0; attempt < tries; attempt++) {
                 try {
                     // the first try is the short request; the second is the plain one, which also covers a
                     // site that refuses the short request
-                    out = runInfo(c, url, dir, attempt == 0);
+                    out = runInfo(c, url, dir, attempt);
                     break;
                 } catch (Throwable t) {
                     last = t;
+                    String m = String.valueOf(t.getMessage()).toLowerCase(java.util.Locale.ROOT);
+                    boolean bot = m.contains("not a bot") || m.contains("sign in to confirm");
+                    if (bot) continue;                  // YouTube refused this client: the next try uses another one
                     if (!Net.transientError(t)) break;
                     Net.await(url, 5000);
                     Thread.sleep(1200);
@@ -625,20 +629,26 @@ final class Quality {
         }
     }
 
-    private static String runInfo(Context c, String url, File dir, boolean lean) throws Exception {
+    /** Each attempt asks the site a different way. For YouTube a refusal ("confirm you are not a bot") moves on to the next client set. */
+    private static String runInfo(Context c, String url, File dir, int mode) throws Exception {
         YoutubeDLRequest r = new YoutubeDLRequest(url);
         r.addOption("--no-playlist");
         r.addOption("--no-warnings");
         r.addOption("--socket-timeout", "10");
         // keeps the player code between runs; the library otherwise re-downloads it on every single call
         r.addOption("--cache-dir", Engine.cacheDir(c).getAbsolutePath());
-        if (lean) {
+        boolean cookies = true;
+        if (mode == 0) {
             r.addOption("--no-check-formats");   // do not fetch every format's manifest just to list formats
             if (youtube(url)) r.addOption("--extractor-args", "youtube:player_skip=webpage,configs");
+        } else if (youtube(url)) {
+            if (mode == 2) r.addOption("--extractor-args", "youtube:player_client=android_vr,tv_simply");
+            else if (mode == 3) r.addOption("--extractor-args", "youtube:player_client=web_safari,mweb");
+            else if (mode == 4) cookies = false;  // saved cookies can be what gets flagged: try with none
         }
         r.addOption("-J");                       // one extraction, printed as json
         r.addOption("--skip-download");
-        Cookies.apply(c, r, dir);
+        if (cookies) Cookies.apply(c, r, dir);
         return YoutubeDL.getInstance().execute(r, "info_" + Integer.toHexString(url.hashCode())).getOut();
     }
 

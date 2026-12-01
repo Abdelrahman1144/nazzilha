@@ -56,7 +56,7 @@ public class Engine {
     public static String friendly(Throwable t) {
         String m = String.valueOf(t.getMessage());
         String l = m.toLowerCase();
-        if (l.contains("sign in to confirm") || l.contains("not a bot")) return S.tr("يوتيوب طلب تأكيد أنك لست روبوت. جرّب لاحقاً، المحرك يتحدّث تلقائياً.", "YouTube asked to confirm you are not a bot. Try later; the engine updates itself each time you open the app.");
+        if (l.contains("sign in to confirm") || l.contains("not a bot")) return S.tr("يوتيوب رفض الطلب رغم تجربة عدة طرق. سجّل الدخول إلى حساب يوتيوب من تبويب يوتيوب (القائمة ⋮ ثم تم، احفظ الدخول) ثم أعد المحاولة.", "YouTube refused the request even after trying several ways. Sign in to your YouTube account in the YouTube tab (menu ⋮, then Done, save login) and tap Retry.");
         if (l.contains("private video") || l.contains("login required") || l.contains("log in")) return S.tr("الفيديو خاص أو يحتاج تسجيل دخول، التطبيق لا يدعمه.", "The video is private or needs a login, which is not supported.");
         if (l.contains("unsupported url")) return S.tr("هذا الرابط أو الموقع غير مدعوم.", "This link or site is not supported.");
         if (l.contains("errno 7") || l.contains("errno -2") || l.contains("no address associated")
