@@ -1,0 +1,96 @@
+<div align="center">
+
+<img src="docs/icon.png" width="120" alt="Nazzilha icon">
+
+<img src="docs/banner.png" alt="Nazzilha banner">
+
+# نزّلها · Nazzilha
+
+**Free Android downloader for video, audio and photos. No ads. Arabic first.**
+**محمّل مجاني للفيديو والصوت والصور على أندرويد. بدون إعلانات. عربي أولاً.**
+
+![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![Ads](https://img.shields.io/badge/ads-none-C2410C)
+![Engine](https://img.shields.io/badge/engine-yt--dlp-E11D48)
+![License](https://img.shields.io/badge/license-GPL--3.0-orange)
+![Release](https://img.shields.io/github/v/release/Abdelrahman1144/nazzilha?color=C2410C)
+
+[**Download the APK · حمّل التطبيق**](https://github.com/Abdelrahman1144/nazzilha/releases/latest)
+
+</div>
+
+![Overview](docs/overview.png)
+
+## Features · المميزات
+
+| | English | العربية |
+|---|---|---|
+| 🔗 | Paste or share a link, see title and thumbnail | الصق أو شارك الرابط وشاهد العنوان والصورة المصغّرة |
+| 🎞️ | Pick the quality, or audio only (MP3) | اختر الجودة أو الصوت فقط (MP3) |
+| 🖼️ | Download photos. For multi-photo posts choose this one or all | تنزيل الصور. في المنشورات متعددة الصور اختر هذه الصورة أو الكل |
+| 🌐 | Built-in browser with a floating download arrow. Sign in once, then download from private-by-login pages you can access | متصفح مدمج بسهم تنزيل عائم. سجّل دخولك مرة واحدة ثم نزّل ما يمكنك الوصول إليه |
+| 📋 | Download list with progress, pause, retry and delete | قائمة تنزيلات بالتقدم مع إيقاف وإعادة محاولة وحذف |
+| ▶️ | Play tab with a built-in player, share and delete | تبويب تشغيل بمشغّل مدمج ومشاركة وحذف |
+| ⚙️ | Settings: language, theme, folder, parallel downloads, speed limit, mobile-data toggle, notifications | الإعدادات: اللغة، المظهر، المجلد، التنزيلات المتزامنة، حد السرعة، بيانات الجوال، الإشعارات |
+| 🌗 | Modern orange theme, light and dark | مظهر برتقالي حديث، فاتح وداكن |
+| 🔋 | Light on battery: 1 to 3 downloads at a time, no wake lock | خفيف على البطارية: من 1 إلى 3 تنزيلات معاً بدون قفل تشغيل |
+| 🔄 | The download engine updates silently every time you open the app | يتحدّث محرّك التنزيل بصمت عند كل فتح للتطبيق |
+
+Files are saved under `Download/Nazzilha`, `Pictures/Nazzilha`, `Movies/Nazzilha` and `Music/Nazzilha`.
+
+## Screenshots · لقطات
+
+> These are **design previews** of the screens, not device screenshots.
+> هذه **معاينات تصميم** للشاشات وليست لقطات من الجهاز.
+
+| Analyze (dark) | Downloads (light) | Play |
+|---|---|---|
+| <img src="docs/screenshots/01-analyze-dark.png" width="250"> | <img src="docs/screenshots/02-downloads-light.png" width="250"> | <img src="docs/screenshots/03-play-tab.png" width="250"> |
+
+| Settings (dark) | Browser | Photo options |
+|---|---|---|
+| <img src="docs/screenshots/04-settings-dark.png" width="250"> | <img src="docs/screenshots/05-browser.png" width="250"> | <img src="docs/screenshots/06-photo-options.png" width="250"> |
+
+## Install · التثبيت
+
+1. Download `Nazzilha.apk` from the [latest release](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
+2. Open it on the phone and allow "install from this source" when asked.
+3. Open the app, paste a link, choose quality, download.
+
+1. حمّل ملف `Nazzilha.apk` من [أحدث إصدار](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
+2. افتحه على الهاتف واسمح بالتثبيت من هذا المصدر.
+3. افتح التطبيق، الصق الرابط، اختر الجودة ثم نزّل.
+
+## Honest limits · حدود صريحة
+
+- Use it for **your own content or content you have permission to download**. · استخدمه لمحتواك أو لما لديك إذن بتنزيله.
+- Sites change often and can block downloaders. The engine updates on every open, but a site can still break for a while. · المواقع تتغير وقد تحجب المحمّلات، والمحرك يتحدّث عند كل فتح لكن قد يتعطل موقع لفترة.
+- Google and YouTube sign-in inside the in-app browser is likely to be refused by Google. Public YouTube links work without sign-in. · قد ترفض جوجل تسجيل الدخول داخل المتصفح المدمج، وروابط يوتيوب العامة تعمل بدون دخول.
+- Facebook photos: only the main picture, at reduced size. · صور فيسبوك: الصورة الرئيسية فقط وبحجم مخفّض.
+- Instagram photos and carousels need a sign-in and are best effort. · صور إنستجرام والألبومات تحتاج تسجيل دخول وتعمل بأفضل جهد.
+- Snapchat: public Spotlight videos only. Private snaps and stories are not supported. · سناب شات: فيديوهات Spotlight العامة فقط.
+- Login cookies stay on the phone and can be cleared from Settings. · ملفات الدخول تبقى على الهاتف ويمكن مسحها من الإعدادات.
+
+## Build from source · البناء من المصدر
+
+Needs JDK 17 and the Android SDK.
+
+```bash
+gradle :app:assembleRelease
+```
+
+Without your own `tanzeel.keystore` next to the project, the build is signed with the debug key. To sign with your own key, create `tanzeel.keystore` (alias `tanzeel`) and set the `KS_PASS` environment variable.
+
+Package id: `com.abdo.tanzeel`.
+
+## Credits and licenses · الشكر والتراخيص
+
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense), the download engine.
+- [youtubedl-android](https://github.com/JunkFood02/youtubedl-android) (GPL-3.0), the Android wrapper and ffmpeg bundle, based on [yausername/youtubedl-android](https://github.com/yausername/youtubedl-android).
+- Reem Kufi font (SIL OFL) for the name and icon.
+
+Nazzilha is released under **GPL-3.0**, see [LICENSE](LICENSE).
+
+---
+
+<div align="center">Made by <a href="https://github.com/Abdelrahman1144">Abdelrahman</a></div>

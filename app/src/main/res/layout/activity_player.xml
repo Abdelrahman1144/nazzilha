@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000">
+    <ImageView android:id="@+id/ivArt" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitCenter" android:alpha="0.5" android:visibility="gone"/>
+    <VideoView android:id="@+id/video" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:layout_gravity="center"/>
+    <TextView android:id="@+id/tvTitle" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textColor="#FFFFFF" android:textSize="16sp" android:padding="16dp" android:maxLines="2" android:ellipsize="end"
+        android:background="#66000000" android:layout_gravity="top"/>
+</FrameLayout>
