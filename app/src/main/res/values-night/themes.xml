@@ -1,10 +1,55 @@
 <resources>
-    <style name="Theme.App" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.App" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorPrimaryContainer">#4C3A8F</item>
+        <item name="colorOnPrimaryContainer">#EDE7FF</item>
+        <item name="colorSecondary">#C4B5FD</item>
+        <item name="colorOnSecondary">#1E1050</item>
+        <item name="colorSecondaryContainer">#3A3070</item>
+        <item name="colorOnSecondaryContainer">#EDE7FF</item>
+        <item name="colorTertiary">@color/primary</item>
+        <item name="colorTertiaryContainer">#4C3A8F</item>
+        <item name="colorOnTertiaryContainer">#EDE7FF</item>
+        <item name="colorSurface">#1E1B3A</item>
+        <item name="colorOnSurface">#F1EEFF</item>
+        <item name="colorSurfaceVariant">#2B2752</item>
+        <item name="colorOnSurfaceVariant">#C9C3EA</item>
+        <item name="colorSurfaceContainerLowest">#181632</item>
+        <item name="colorSurfaceContainerLow">#1E1B3A</item>
+        <item name="colorSurfaceContainer">#262248</item>
+        <item name="colorSurfaceContainerHigh">#262248</item>
+        <item name="colorSurfaceContainerHighest">#2E2A56</item>
+        <item name="colorSurfaceBright">#1E1B3A</item>
+        <item name="colorSurfaceDim">#0F0F23</item>
+        <item name="colorOutline">#8F88BD</item>
+        <item name="colorOutlineVariant">#3B3665</item>
+        <item name="colorError">#FFB4AB</item>
+        <item name="colorControlActivated">@color/primary</item>
+        <item name="colorAccent">@color/primary</item>
+        <item name="android:colorAccent">@color/primary</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text2</item>
+        <item name="android:colorBackground">@color/bg</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
         <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="materialAlertDialogTheme">@style/Dlg</item>
+        <item name="alertDialogTheme">@style/Dlg</item>
+    </style>
+    <style name="Dlg" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorSurfaceContainerHigh">#262248</item>
+        <item name="colorControlActivated">@color/primary</item>
+        <item name="android:colorBackground">#262248</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text2</item>
+        <item name="shapeAppearanceOverlay">@style/DlgShape</item>
+    </style>
+    <style name="DlgShape">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
     </style>
 </resources>

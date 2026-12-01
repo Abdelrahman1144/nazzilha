@@ -26,7 +26,22 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 
 /** In-app browser: sign in to a site, then tap the floating arrow to download the current page. Cookies stay on the phone. */
-public class LoginActivity extends AppCompatActivity {
+public class LoginActivity extends BaseActivity {
+    /** Adds a small purple download arrow on every video/photo item found in the page (feeds, search results, profiles). */
+    static final String INJECT = "(function(){if(window.__nz)return;window.__nz=1;"
+        + "var SEL='a[href*=\"/watch?v=\"],a[href*=\"/shorts/\"],a[href*=\"/video/\"],a[href*=\"/reel/\"],a[href*=\"/reels/\"],a[href*=\"/p/\"],a[href*=\"/videos/\"],a[href*=\"/watch/\"],a[href*=\"/photo\"],a[href*=\"/status/\"]';"
+        + "var BOX='ytm-rich-item-renderer,ytm-video-with-context-renderer,ytm-compact-video-renderer,ytm-reel-item-renderer,ytm-shorts-lockup-view-model,ytm-playlist-video-renderer,article,li';"
+        + "var ICON='<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\"><path fill=\"#fff\" d=\"M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z\"/></svg>';"
+        + "function add(){var as=document.querySelectorAll(SEL);for(var i=0;i<as.length;i++){var a=as[i];if(a.__nz)continue;"
+        + "if(!a.querySelector('img,canvas,video,ytm-thumbnail-cover,yt-img-shadow,.ytThumbnailViewModelImage')&&a.getBoundingClientRect().height<60)continue;"
+        + "var c=a.closest(BOX)||a.parentElement;if(!c||c.__nzb)continue;c.__nzb=1;a.__nz=1;"
+        + "if(getComputedStyle(c).position==='static')c.style.position='relative';"
+        + "var b=document.createElement('button');b.innerHTML=ICON;b.setAttribute('aria-label','download');"
+        + "b.style.cssText='position:absolute;right:8px;bottom:8px;width:42px;height:42px;border-radius:21px;border:0;background:#7C3AED;box-shadow:0 2px 6px rgba(0,0,0,.35);z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:0';"
+        + "(function(h){b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();Nazz.dl(h);},true);})(a.href);"
+        + "c.appendChild(b);}}"
+        + "add();setInterval(add,1200);})();";
+
     private WebView web;
     private TextView address;
     private ProgressBar progress;
@@ -129,9 +144,15 @@ public class LoginActivity extends AppCompatActivity {
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(web, true);
+        web.addJavascriptInterface(new Object() {
+            @android.webkit.JavascriptInterface public void dl(String u) {
+                if (u == null || !u.startsWith("http")) return;
+                runOnUiThread(() -> { Cookies.export(LoginActivity.this); setResult(RESULT_OK, new android.content.Intent().putExtra("url", u)); finish(); });
+            }
+        }, "Nazz");
         web.setWebViewClient(new WebViewClient() {
-            @Override public void onPageStarted(WebView v, String url, Bitmap f) { setAddr(url); progress.setVisibility(View.VISIBLE); }
-            @Override public void onPageFinished(WebView v, String url) { setAddr(url); progress.setVisibility(View.INVISIBLE); }
+            @Override public void onPageStarted(WebView v, String url, Bitmap f) { setAddr(url); progress.setVisibility(View.VISIBLE); v.evaluateJavascript(INJECT, null); }
+            @Override public void onPageFinished(WebView v, String url) { setAddr(url); progress.setVisibility(View.INVISIBLE); v.evaluateJavascript(INJECT, null); }
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override public void onProgressChanged(WebView v, int p) { progress.setProgress(p); }

@@ -1,9 +1,8 @@
 <resources>
-    <color name="primary">#C2410C</color>
+    <color name="primary">#7C3AED</color>
     <color name="on_primary">#FFFFFF</color>
-    <color name="bg">#FBF7F4</color>
+    <color name="bg">#F7F5FF</color>
     <color name="surface">#FFFFFF</color>
-    <color name="text">#201612</color>
-    <color name="text2">#6E5E57</color>
-    
+    <color name="text">#1A1633</color>
+    <color name="text2">#5C557F</color>
 </resources>

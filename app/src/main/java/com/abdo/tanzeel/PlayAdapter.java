@@ -11,7 +11,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.PopupMenu;
+import androidx.appcompat.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.recyclerview.widget.RecyclerView;
@@ -85,7 +85,7 @@ public class PlayAdapter extends RecyclerView.Adapter<PlayAdapter.VH> {
     }
 
     static void confirmDelete(Context c, Item it) {
-        new AlertDialog.Builder(c).setMessage(S.tr("حذف الملف من الجهاز؟", "Delete the file from the phone?"))
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(c).setMessage(S.tr("حذف الملف من الجهاز؟", "Delete the file from the phone?"))
                 .setPositiveButton(S.tr("حذف", "Delete"), (d, w) -> {
                     try { c.getContentResolver().delete(Uri.parse(it.uri), null, null); }
                     catch (Exception e) { Toast.makeText(c, S.tr("تعذّر حذف الملف، احذفه من تطبيق الملفات", "Could not delete the file, remove it in your Files app"), Toast.LENGTH_LONG).show(); }

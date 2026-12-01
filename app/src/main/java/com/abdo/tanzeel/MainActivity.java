@@ -31,7 +31,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends BaseActivity {
     static int tab = 0;
     private View tabDownload, tabPlay, tabSettings;
     private PlayAdapter playAdapter;
@@ -49,6 +49,7 @@ public class MainActivity extends AppCompatActivity {
     private Adapter adapter;
     private VideoInfo info;
     private String infoUrl;
+    private boolean autoPick;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -58,7 +59,7 @@ public class MainActivity extends AppCompatActivity {
         etLink = findViewById(R.id.etLink); btnAnalyze = findViewById(R.id.btnAnalyze);
         btnDownload = findViewById(R.id.btnDownload);
         progAnalyze = findViewById(R.id.progAnalyze); tvError = findViewById(R.id.tvError);
-        tvTitle = findViewById(R.id.tvTitle); tvMeta = findViewById(R.id.tvMeta); tvEmpty = findViewById(R.id.tvEmpty);
+        tvTitle = findViewById(R.id.tvTitle); tvMeta = findViewById(R.id.tvMeta); tvEmpty = findViewById(R.id.tvActive);
         ivThumb = findViewById(R.id.ivThumb); resultBox = findViewById(R.id.resultBox); chips = findViewById(R.id.chips);
         RecyclerView list = findViewById(R.id.list);
         adapter = new Adapter();
@@ -66,8 +67,8 @@ public class MainActivity extends AppCompatActivity {
         list.setAdapter(adapter);
         list.setItemAnimator(null);
 
-        findViewById(R.id.btnPaste).setOnClickListener(v -> paste());
-        btnAnalyze.setOnClickListener(v -> analyze());
+        findViewById(R.id.btnPaste).setOnClickListener(v -> { paste(); if (extractUrl(etLink.getText().toString()) != null) analyze(); });
+        
         btnDownload.setOnClickListener(v -> startDownload());
         findViewById(R.id.btnClear).setOnClickListener(v -> Store.clearFinished());
         tabDownload = findViewById(R.id.tabDownload); tabPlay = findViewById(R.id.tabPlay); tabSettings = findViewById(R.id.tabSettings);
@@ -86,7 +87,7 @@ public class MainActivity extends AppCompatActivity {
             return true;
         });
         nav.setSelectedItemId(tab == 1 ? R.id.nav_play : tab == 2 ? R.id.nav_settings : R.id.nav_download);
-        findViewById(R.id.btnBrowser).setOnClickListener(v -> startActivityForResult(new Intent(this, LoginActivity.class), 77));
+        buildTopTabs();
         Store.setListener(this::refresh);
         refresh();
 
@@ -112,6 +113,63 @@ public class MainActivity extends AppCompatActivity {
         if (t == null) return null;
         Matcher m = Pattern.compile("https?://\\S+").matcher(t);
         return m.find() ? m.group() : null;
+    }
+
+    private void openSite(String url) {
+        startActivityForResult(new Intent(this, LoginActivity.class).putExtra("url", url), 77);
+    }
+
+    private void buildTopTabs() {
+        android.widget.LinearLayout row = findViewById(R.id.topTabs);
+        float d = getResources().getDisplayMetrics().density;
+        String[][] t = {
+                {S.tr("بحث", "Search"), ""},
+                {S.tr("يوتيوب", "YouTube"), "https://m.youtube.com/"},
+                {S.tr("موسيقى", "Music"), "https://music.youtube.com/"},
+                {S.tr("تيك توك", "TikTok"), "https://www.tiktok.com/"},
+                {S.tr("فيسبوك", "Facebook"), "https://m.facebook.com/"},
+                {S.tr("إنستغرام", "Instagram"), "https://www.instagram.com/"},
+                {S.tr("المزيد", "More"), "more"}};
+        int[] icons = {R.drawable.ic_t_search, R.drawable.ic_t_youtube, R.drawable.ic_t_music, R.drawable.ic_t_tiktok, R.drawable.ic_t_facebook, R.drawable.ic_t_instagram, R.drawable.ic_t_more};
+        for (int i = 0; i < t.length; i++) {
+            final String[] x = t[i];
+            android.widget.LinearLayout col = new android.widget.LinearLayout(this);
+            col.setOrientation(android.widget.LinearLayout.VERTICAL); col.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            col.setPadding((int) (14 * d), 0, (int) (14 * d), 0);
+            ImageView ic = new ImageView(this);
+            ic.setImageResource(icons[i]); ic.setColorFilter(getColor(R.color.primary));
+            ic.setPadding(0, (int) (6 * d), 0, 0);
+            col.addView(ic, new android.widget.LinearLayout.LayoutParams((int) (30 * d), (int) (30 * d)));
+            TextView tv = new TextView(this);
+            tv.setText(x[0]); tv.setTextSize(14); tv.setGravity(android.view.Gravity.CENTER);
+            tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            tv.setTextColor(i == 0 ? getColor(R.color.text) : getColor(R.color.text2));
+            tv.setPadding(0, (int) (2 * d), 0, (int) (8 * d));
+            View ul = new View(this);
+            ul.setBackgroundColor(i == 0 ? getColor(R.color.primary) : 0);
+            col.addView(tv); col.addView(ul, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, (int) (3 * d)));
+            col.setOnClickListener(v -> {
+                if (x[1].isEmpty()) { etLink.requestFocus(); ((android.view.inputmethod.InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(etLink, 0); }
+                else if (x[1].equals("more")) {
+                    androidx.appcompat.widget.PopupMenu pm = new androidx.appcompat.widget.PopupMenu(this, v);
+                    String[][] mm = {{S.tr("سناب شات", "Snapchat"), "https://www.snapchat.com/"}, {"X", "https://x.com/"}, {"Reddit", "https://www.reddit.com/"}, {"Pinterest", "https://www.pinterest.com/"}, {"Vimeo", "https://vimeo.com/"}, {"Dailymotion", "https://www.dailymotion.com/"}};
+                    pm.setForceShowIcon(true);
+                    for (int k = 0; k < mm.length; k++) { android.view.MenuItem mi0 = pm.getMenu().add(0, k, k, mm[k][0]); mi0.setIcon(R.drawable.ic_t_globe); mi0.setIconTintList(android.content.res.ColorStateList.valueOf(getColor(R.color.primary))); }
+                    pm.setOnMenuItemClickListener(mi -> { openSite(mm[mi.getItemId()][1]); return true; });
+                    pm.show();
+                } else openSite(x[1]);
+            });
+            row.addView(col);
+        }
+        Runnable go = () -> {
+            String q = etLink.getText() == null ? "" : etLink.getText().toString().trim();
+            if (q.isEmpty()) return;
+            String u = extractUrl(q);
+            if (u != null) { etLink.setText(u); analyze(); return; }
+            try { openSite("https://m.youtube.com/results?search_query=" + java.net.URLEncoder.encode(q, "UTF-8")); } catch (Exception ignored) {}
+        };
+        findViewById(R.id.btnSearch).setOnClickListener(v -> go.run());
+        etLink.setOnEditorActionListener((v, a, e) -> { go.run(); return true; });
     }
 
     private void paste() {
@@ -207,8 +265,35 @@ public class MainActivity extends AppCompatActivity {
         Chip a = chip(getString(R.string.audio_mp3), -1, true);
         chips.addView(a);
         if (checked < 0) checked = chips.getChildAt(0).getId();
+        int lastH = S.p.getInt("last_h", -9);
+        if (lastH != -9) {
+            int best = -1, bd = Integer.MAX_VALUE;
+            for (int i = 0; i < chips.getChildCount(); i++) {
+                int[] tg = (int[]) chips.getChildAt(i).getTag();
+                if (lastH == -1 ? tg[1] == 1 : (tg[1] == 0 && tg[0] > 0 && Math.abs(tg[0] - lastH) < bd)) { best = chips.getChildAt(i).getId(); bd = lastH == -1 ? 0 : Math.abs(tg[0] - lastH); }
+            }
+            if (best >= 0) checked = best;
+        }
         chips.check(checked);
         resultBox.setVisibility(View.VISIBLE);
+        if (autoPick) { autoPick = false; showPicker(); }
+    }
+
+    /** Picker shown right after the arrow is tapped in the browser: video qualities, MP3 audio, last choice preselected. */
+    private void showPicker() {
+        int n = chips.getChildCount();
+        String[] names = new String[n]; int cur = 0;
+        for (int i = 0; i < n; i++) {
+            Chip c = (Chip) chips.getChildAt(i);
+            names[i] = c.getText().toString();
+            if (c.getId() == chips.getCheckedChipId()) cur = i;
+        }
+        final int[] sel = {cur};
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(S.tr("اختر الصيغة والجودة", "Choose format and quality"))
+                .setSingleChoiceItems(names, cur, (dlg, w) -> sel[0] = w)
+                .setPositiveButton(S.tr("تنزيل", "Download"), (dlg, w) -> { chips.check(chips.getChildAt(sel[0]).getId()); startDownload(); })
+                .setNegativeButton(S.tr("إلغاء", "Cancel"), null).show();
     }
 
     private Chip chip(String text, int height, boolean audio) {
@@ -228,9 +313,10 @@ public class MainActivity extends AppCompatActivity {
         Chip c = chips.findViewById(chips.getCheckedChipId());
         if (c == null) return;
         int[] t = (int[]) c.getTag();
+        if (info != null) S.put("last_h", t[1] == 1 ? -1 : t[0]);
         if (info == null) {
             if (imageUrls.size() > 1) {
-                new android.app.AlertDialog.Builder(this).setTitle(S.tr("خيارات التنزيل", "Download options"))
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this).setTitle(S.tr("خيارات التنزيل", "Download options"))
                         .setItems(new String[]{S.tr("تنزيل هذا الملف", "Download this media file"), S.tr("تنزيل الكل (", "Download all media files (") + imageUrls.size() + ")"},
                                 (d, w) -> queueImages(w == 0 ? imageUrls.subList(imageIndex, imageIndex + 1) : imageUrls, c.getText().toString())).show();
             } else queueImages(imageUrls, c.getText().toString());
@@ -285,6 +371,7 @@ public class MainActivity extends AppCompatActivity {
                 tab = 0;
                 ((com.google.android.material.bottomnavigation.BottomNavigationView) findViewById(R.id.bottomNav)).setSelectedItemId(R.id.nav_download);
                 etLink.setText(data.getStringExtra("url"));
+                autoPick = true;
                 analyze();
             } else if (tab == 2) settingsUi.build();
         }
@@ -303,9 +390,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void refreshDl() {
-        List<Item> l = Store.snapshot();
-        adapter.set(l);
-        tvEmpty.setVisibility(l.isEmpty() ? View.VISIBLE : View.GONE);
+        List<Item> act = new ArrayList<>();
+        for (Item i : Store.snapshot()) if (i.status != Item.DONE) act.add(i);
+        adapter.set(act);
+        findViewById(R.id.activeBox).setVisibility(act.isEmpty() ? View.GONE : View.VISIBLE);
+        int run = 0;
+        for (Item i : act) if (i.status == Item.QUEUED || i.status == Item.RUNNING) run++;
+        tvEmpty.setVisibility(run == 0 ? View.GONE : View.VISIBLE);
+        tvEmpty.setText(S.tr("⬇ قيد التنزيل (" + run + ") · افتح تبويب تشغيل", "⬇ Downloading (" + run + ") · open the Play tab"));
+        tvEmpty.setOnClickListener(v -> ((com.google.android.material.bottomnavigation.BottomNavigationView) findViewById(R.id.bottomNav)).setSelectedItemId(R.id.nav_play));
     }
 
     @Override protected void onResume() { super.onResume(); refresh(); }

@@ -2,6 +2,8 @@ package com.abdo.tanzeel;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import java.util.Locale;
 import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -33,7 +35,14 @@ public class S {
     static void put(String k, boolean v) { p.edit().putBoolean(k, v).apply(); }
     static void put(String k, String v) { p.edit().putString(k, v).apply(); }
 
-    static void applyLocale() { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(lang())); }
+    static String langOf(Context c) { return c.getSharedPreferences("settings", Context.MODE_PRIVATE).getString("lang", "ar"); }
+    static Context wrap(Context c) {
+        Locale l = new Locale(langOf(c)); Locale.setDefault(l);
+        Configuration cf = new Configuration(c.getResources().getConfiguration());
+        cf.setLocale(l); cf.setLayoutDirection(l);
+        return c.createConfigurationContext(cf);
+    }
+    static void fix(Configuration cf, Context c) { Locale l = new Locale(langOf(c)); cf.setLocale(l); cf.setLayoutDirection(l); }
     static void applyTheme() {
         int m = theme() == 1 ? AppCompatDelegate.MODE_NIGHT_NO : theme() == 2 ? AppCompatDelegate.MODE_NIGHT_YES : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
         AppCompatDelegate.setDefaultNightMode(m);

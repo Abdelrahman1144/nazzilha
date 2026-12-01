@@ -1,12 +1,14 @@
 <resources>
     <string name="app_name">نزّلها</string>
-    <string name="hint_link">Paste the video link here</string>
+    <string name="title_big">نــزّلــهــا</string>
+    <string name="hint_search">Search YouTube</string>
+    <string name="hint_link">Search or paste a link</string>
     <string name="paste">Paste</string>
     <string name="analyze">Analyze link</string>
     <string name="download">Download</string>
     <string name="downloads">Downloads</string>
     <string name="empty">No downloads yet</string>
-    <string name="clear_done">Clear finished</string>
+    <string name="clear_done">Clear failed</string>
     <string name="cancel">Cancel</string>
     <string name="retry">Retry</string>
     <string name="open">Play</string>
@@ -20,4 +22,5 @@
     <string name="play_empty">No files yet</string>
     <string name="settings_title">Settings</string>
     <string name="browser">Open browser / sign in</string>
+    <string name="active_title">In progress</string>
 </resources>

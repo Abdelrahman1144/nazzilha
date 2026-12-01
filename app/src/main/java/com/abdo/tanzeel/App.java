@@ -7,6 +7,6 @@ public class App extends Application {
         super.onCreate();
         S.init(this);
         S.applyTheme();
-        S.applyLocale();
+        androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.getEmptyLocaleList());
     }
 }

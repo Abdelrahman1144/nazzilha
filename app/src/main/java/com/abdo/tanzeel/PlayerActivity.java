@@ -13,6 +13,7 @@ import android.widget.Toast;
 import android.widget.VideoView;
 
 public class PlayerActivity extends Activity {
+    @Override protected void attachBaseContext(android.content.Context b) { super.attachBaseContext(S.wrap(b)); }
     private VideoView video;
 
     @Override protected void onCreate(Bundle b) {

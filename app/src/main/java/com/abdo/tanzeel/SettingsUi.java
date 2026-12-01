@@ -27,7 +27,7 @@ public class SettingsUi {
 
         LinearLayout c = section(S.tr("المظهر واللغة", "Appearance and language"));
         choice(c, S.tr("اللغة", "Language"), S.en() ? "English" : "العربية", () -> pick(S.tr("اللغة", "Language"),
-                new String[]{"العربية", "English"}, S.en() ? 1 : 0, i -> { S.put("lang", i == 1 ? "en" : "ar"); S.applyLocale(); }));
+                new String[]{"العربية", "English"}, S.en() ? 1 : 0, i -> { S.put("lang", i == 1 ? "en" : "ar"); a.recreate(); }));
         choice(c, S.tr("السمة", "Theme"), new String[]{S.tr("حسب النظام", "System"), S.tr("فاتح", "Light"), S.tr("داكن", "Dark")}[S.theme()],
                 () -> pick(S.tr("السمة", "Theme"), new String[]{S.tr("حسب النظام", "System"), S.tr("فاتح", "Light"), S.tr("داكن", "Dark")}, S.theme(),
                         i -> { S.put("theme", i); S.applyTheme(); }));
@@ -37,9 +37,7 @@ public class SettingsUi {
         toggle(c, S.tr("إشعار عند اكتمال التنزيل", "Download completed"), S.notifDone(), v -> S.put("n_done", v));
 
         c = section(S.tr("التنزيل", "Downloads"));
-        String[] folders = {"Download/Nazzilha", S.tr("حسب النوع (Movies / Music / Pictures)", "By type (Movies / Music / Pictures)")};
-        choice(c, S.tr("مجلد الحفظ", "Save folder"), S.folder() == 0 ? folders[0] : S.tr("حسب النوع", "By type"),
-                () -> pick(S.tr("مجلد الحفظ", "Save folder"), folders, S.folder(), i -> { S.put("folder", i); build(); }));
+        choice(c, S.tr("مجلد الحفظ", "Save folder"), "Download/Nazzilha  (Video · Audio · Images)", () -> {});
         String[] nums = {"1", "2", "3"};
         choice(c, S.tr("تنزيلات متزامنة على Wi-Fi", "Simultaneous downloads on Wi-Fi"), String.valueOf(S.maxWifi()),
                 () -> pick(S.tr("على Wi-Fi", "On Wi-Fi"), nums, S.maxWifi() - 1, i -> { S.put("max_wifi", i + 1); build(); }));
@@ -57,12 +55,12 @@ public class SettingsUi {
         choice(c, S.tr("المتصفح وتسجيل الدخول", "Browser and sign-in"), Cookies.exists(a) ? S.tr("مسجّل دخول", "Signed in") : S.tr("غير مسجّل", "Not signed in"),
                 () -> a.startActivityForResult(new Intent(a, LoginActivity.class), 77));
         choice(c, S.tr("مسح كل بيانات الدخول", "Clear all login data"), "", () ->
-                new AlertDialog.Builder(a).setMessage(S.tr("مسح الدخول لكل المواقع من هذا الجهاز؟", "Clear logins for all sites on this phone?"))
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(a).setMessage(S.tr("مسح الدخول لكل المواقع من هذا الجهاز؟", "Clear logins for all sites on this phone?"))
                         .setPositiveButton(S.tr("مسح", "Clear"), (x, y) -> { Cookies.clear(a); Toast.makeText(a, S.tr("تم المسح", "Cleared"), Toast.LENGTH_SHORT).show(); build(); })
                         .setNegativeButton(S.tr("إلغاء", "Cancel"), null).show());
 
         c = section(S.tr("حول", "About"));
-        choice(c, S.tr("نزّلها", "Nazzilha"), "1.0", () -> {});
+        choice(c, S.tr("نزّلها", "Nazzilha"), "1.1", () -> {});
         TextView note = new TextView(a);
         note.setText(S.tr("المحرك يتحدّث تلقائياً كل مرة تفتح التطبيق. حمّل فقط ما هو لك أو مسموح لك.", "The engine updates itself every time you open the app. Download only content that is yours or permitted."));
         note.setTextColor(a.getColor(R.color.text2)); note.setTextSize(13);
@@ -124,6 +122,6 @@ public class SettingsUi {
 
     interface IntCb { void on(int i); }
     private void pick(String title, String[] items, int cur, IntCb cb) {
-        new AlertDialog.Builder(a).setTitle(title).setSingleChoiceItems(items, cur, (dlg, i) -> { dlg.dismiss(); cb.on(i); build(); }).show();
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(a).setTitle(title).setSingleChoiceItems(items, cur, (dlg, i) -> { dlg.dismiss(); cb.on(i); build(); }).show();
     }
 }

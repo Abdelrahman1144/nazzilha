@@ -1,12 +1,14 @@
 <resources>
     <string name="app_name">نزّلها</string>
-    <string name="hint_link">الصق رابط الفيديو هنا</string>
+    <string name="title_big">نــزّلــهــا</string>
+    <string name="hint_search">ابحث في يوتيوب</string>
+    <string name="hint_link">ابحث أو الصق رابطاً</string>
     <string name="paste">لصق</string>
     <string name="analyze">تحليل الرابط</string>
     <string name="download">تنزيل</string>
     <string name="downloads">التنزيلات</string>
     <string name="empty">لا توجد تنزيلات بعد</string>
-    <string name="clear_done">مسح المنتهية</string>
+    <string name="clear_done">مسح الفاشلة</string>
     <string name="cancel">إلغاء</string>
     <string name="retry">إعادة</string>
     <string name="open">تشغيل</string>
@@ -20,4 +22,5 @@
     <string name="play_empty">لا توجد ملفات بعد</string>
     <string name="settings_title">الإعدادات</string>
     <string name="browser">فتح المتصفح وتسجيل الدخول</string>
+    <string name="active_title">قيد التنزيل</string>
 </resources>

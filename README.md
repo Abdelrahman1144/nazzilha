@@ -9,11 +9,11 @@
 **Free Android downloader for video, audio and photos. No ads. Arabic first.**
 **محمّل مجاني للفيديو والصوت والصور على أندرويد. بدون إعلانات. عربي أولاً.**
 
-![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
-![Ads](https://img.shields.io/badge/ads-none-C2410C)
-![Engine](https://img.shields.io/badge/engine-yt--dlp-E11D48)
-![License](https://img.shields.io/badge/license-GPL--3.0-orange)
-![Release](https://img.shields.io/github/v/release/Abdelrahman1144/nazzilha?color=C2410C)
+![Platform](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)
+![Ads](https://img.shields.io/badge/ads-none-7C3AED)
+![Engine](https://img.shields.io/badge/engine-yt--dlp-A78BFA)
+![License](https://img.shields.io/badge/license-GPL--3.0-7C3AED)
+![Release](https://img.shields.io/github/v/release/Abdelrahman1144/nazzilha?color=7C3AED)
 
 [**Download the APK · حمّل التطبيق**](https://github.com/Abdelrahman1144/nazzilha/releases/latest)
 
@@ -21,51 +21,63 @@
 
 ![Overview](docs/overview.png)
 
+## What's new in 1.1 · الجديد في 1.1
+
+- **Browse and download from inside the app.** Top tabs with an icon and name: Search, YouTube, Music, TikTok, Facebook, Instagram, More. Each opens the site in the built-in browser with a download arrow on every video, plus a floating arrow on any page. · تصفّح ونزّل من داخل التطبيق: تبويبات علوية بأيقونة واسم، وسهم تنزيل على كل فيديو.
+- **Pick format and quality** after tapping an arrow: video qualities or MP3. The app remembers your last choice. · اختر الصيغة والجودة بعد الضغط على السهم، ويتذكّر التطبيق اختيارك الأخير.
+- **New home page:** a big centered bar. Type to search YouTube or paste a link. · صفحة رئيسية جديدة بشريط كبير بالمنتصف: اكتب للبحث في يوتيوب أو الصق رابطاً.
+- **Violet look** in light and dark, new icon, themed dialogs and menus. · مظهر بنفسجي فاتح وغامق، أيقونة جديدة، ونوافذ وقوائم بنفس الألوان.
+- **Arabic by default** on every phone, English from Settings. · العربية افتراضياً على كل الهواتف، والإنجليزية من الإعدادات.
+- **One folder:** `Download/Nazzilha` with `Video`, `Audio` and `Images` inside. · مجلد واحد `Download/Nazzilha` وبداخله `Video` و`Audio` و`Images`.
+- **In-progress downloads** show at the top of the Play tab. · التنزيلات الجارية تظهر أعلى تبويب تشغيل.
+
 ## Features · المميزات
 
 | | English | العربية |
 |---|---|---|
 | 🔗 | Paste or share a link, see title and thumbnail | الصق أو شارك الرابط وشاهد العنوان والصورة المصغّرة |
+| 🔎 | Type in the home bar to search YouTube | اكتب في الشريط الرئيسي للبحث في يوتيوب |
+| 🌐 | Built-in browser with an arrow on each video and a floating arrow. Sign in once, then download what your account can open | متصفح مدمج بسهم على كل فيديو وسهم عائم. سجّل دخولك مرة واحدة ثم نزّل ما يمكن لحسابك فتحه |
 | 🎞️ | Pick the quality, or audio only (MP3) | اختر الجودة أو الصوت فقط (MP3) |
 | 🖼️ | Download photos. For multi-photo posts choose this one or all | تنزيل الصور. في المنشورات متعددة الصور اختر هذه الصورة أو الكل |
-| 🌐 | Built-in browser with a floating download arrow. Sign in once, then download from private-by-login pages you can access | متصفح مدمج بسهم تنزيل عائم. سجّل دخولك مرة واحدة ثم نزّل ما يمكنك الوصول إليه |
-| 📋 | Download list with progress, pause, retry and delete | قائمة تنزيلات بالتقدم مع إيقاف وإعادة محاولة وحذف |
-| ▶️ | Play tab with a built-in player, share and delete | تبويب تشغيل بمشغّل مدمج ومشاركة وحذف |
-| ⚙️ | Settings: language, theme, folder, parallel downloads, speed limit, mobile-data toggle, notifications | الإعدادات: اللغة، المظهر، المجلد، التنزيلات المتزامنة، حد السرعة، بيانات الجوال، الإشعارات |
-| 🌗 | Modern orange theme, light and dark | مظهر برتقالي حديث، فاتح وداكن |
+| ▶️ | Play tab with a built-in player, share and delete, and downloads in progress | تبويب تشغيل بمشغّل مدمج ومشاركة وحذف والتنزيلات الجارية |
+| ⚙️ | Settings: language, theme, parallel downloads, speed limit, mobile-data toggle, notifications | الإعدادات: اللغة، المظهر، التنزيلات المتزامنة، حد السرعة، بيانات الجوال، الإشعارات |
+| 🌗 | Violet theme, light and dark | مظهر بنفسجي، فاتح وغامق |
 | 🔋 | Light on battery: 1 to 3 downloads at a time, no wake lock | خفيف على البطارية: من 1 إلى 3 تنزيلات معاً بدون قفل تشغيل |
 | 🔄 | The download engine updates silently every time you open the app | يتحدّث محرّك التنزيل بصمت عند كل فتح للتطبيق |
 
-Files are saved under `Download/Nazzilha`, `Pictures/Nazzilha`, `Movies/Nazzilha` and `Music/Nazzilha`.
+Files are saved under `Download/Nazzilha/Video`, `Download/Nazzilha/Audio` and `Download/Nazzilha/Images`.
 
 ## Screenshots · لقطات
 
 > These are **design previews** of the screens, not device screenshots.
 > هذه **معاينات تصميم** للشاشات وليست لقطات من الجهاز.
 
-| Analyze (dark) | Downloads (light) | Play |
+| Home (dark) | Home (light) | YouTube tab |
 |---|---|---|
-| <img src="docs/screenshots/01-analyze-dark.png" width="250"> | <img src="docs/screenshots/02-downloads-light.png" width="250"> | <img src="docs/screenshots/03-play-tab.png" width="250"> |
+| <img src="docs/screenshots/01-home-dark.png" width="250"> | <img src="docs/screenshots/02-home-light.png" width="250"> | <img src="docs/screenshots/03-youtube-tab.png" width="250"> |
 
-| Settings (dark) | Browser | Photo options |
+| Play tab | Format and quality | Settings |
 |---|---|---|
-| <img src="docs/screenshots/04-settings-dark.png" width="250"> | <img src="docs/screenshots/05-browser.png" width="250"> | <img src="docs/screenshots/06-photo-options.png" width="250"> |
+| <img src="docs/screenshots/04-play-tab.png" width="250"> | <img src="docs/screenshots/05-quality-picker.png" width="250"> | <img src="docs/screenshots/06-settings-dark.png" width="250"> |
 
 ## Install · التثبيت
 
+> Version 1.1 is signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.1. · الإصدار 1.1 موقّع بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.1.
+
 1. Download `Nazzilha.apk` from the [latest release](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
 2. Open it on the phone and allow "install from this source" when asked.
-3. Open the app, paste a link, choose quality, download.
+3. Open the app, search or paste a link, choose quality, download.
 
 1. حمّل ملف `Nazzilha.apk` من [أحدث إصدار](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
 2. افتحه على الهاتف واسمح بالتثبيت من هذا المصدر.
-3. افتح التطبيق، الصق الرابط، اختر الجودة ثم نزّل.
+3. افتح التطبيق، ابحث أو الصق الرابط، اختر الجودة ثم نزّل.
 
 ## Honest limits · حدود صريحة
 
 - Use it for **your own content or content you have permission to download**. · استخدمه لمحتواك أو لما لديك إذن بتنزيله.
 - Sites change often and can block downloaders. The engine updates on every open, but a site can still break for a while. · المواقع تتغير وقد تحجب المحمّلات، والمحرك يتحدّث عند كل فتح لكن قد يتعطل موقع لفترة.
-- Google and YouTube sign-in inside the in-app browser is likely to be refused by Google. Public YouTube links work without sign-in. · قد ترفض جوجل تسجيل الدخول داخل المتصفح المدمج، وروابط يوتيوب العامة تعمل بدون دخول.
+- Google and YouTube sign-in inside the in-app browser is likely to be refused by Google. Public YouTube links work without sign-in. The per-video arrows are added by a script that reads each site's page layout, so on some pages or after a site redesign an arrow may be missing; the floating arrow always works. · قد ترفض جوجل تسجيل الدخول داخل المتصفح المدمج، وروابط يوتيوب العامة تعمل بدون دخول. أسهم الفيديوهات تُضاف بسكربت يقرأ تصميم الصفحة، فقد يغيب سهم في بعض الصفحات أو بعد تغيير الموقع، والسهم العائم يعمل دائماً.
 - Facebook photos: only the main picture, at reduced size. · صور فيسبوك: الصورة الرئيسية فقط وبحجم مخفّض.
 - Instagram photos and carousels need a sign-in and are best effort. · صور إنستجرام والألبومات تحتاج تسجيل دخول وتعمل بأفضل جهد.
 - Snapchat: public Spotlight videos only. Private snaps and stories are not supported. · سناب شات: فيديوهات Spotlight العامة فقط.
@@ -79,7 +91,7 @@ Needs JDK 17 and the Android SDK.
 gradle :app:assembleRelease
 ```
 
-Without your own `tanzeel.keystore` next to the project, the build is signed with the debug key. To sign with your own key, create `tanzeel.keystore` (alias `tanzeel`) and set the `KS_PASS` environment variable.
+Without your own `tanzeel.keystore` next to the project, the build is signed with the debug key. Release 1.1 was signed with its own key, which is not in this repository. To sign with your own key, create `tanzeel.keystore` (alias `tanzeel`) and set the `KS_PASS` environment variable.
 
 Package id: `com.abdo.tanzeel`.
 

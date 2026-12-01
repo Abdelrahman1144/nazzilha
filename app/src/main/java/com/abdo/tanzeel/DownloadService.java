@@ -200,13 +200,8 @@ public class DownloadService extends Service {
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
         v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
         Uri coll;
-        if (S.folder() == 1) {
-            coll = image ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI : audio ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
-            v.put(MediaStore.MediaColumns.RELATIVE_PATH, image ? "Pictures/Nazzilha" : audio ? "Music/Nazzilha" : "Movies/Nazzilha");
-        } else {
-            coll = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
-            v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Nazzilha");
-        }
+        coll = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/Nazzilha/" + (image ? "Images" : audio ? "Audio" : "Video"));
         v.put(MediaStore.MediaColumns.IS_PENDING, 1);
         Uri uri = cr.insert(coll, v);
         if (uri == null) throw new Exception(S.tr("تعذّر الحفظ", "Could not save the file"));

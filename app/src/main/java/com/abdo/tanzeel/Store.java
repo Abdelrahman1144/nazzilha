@@ -35,7 +35,7 @@ public class Store {
     static synchronized Item find(String id) { for (Item i : items) if (i.id.equals(id)) return i; return null; }
     static synchronized void clearFinished() {
         List<Item> keep = new ArrayList<>();
-        for (Item i : items) if (i.status == Item.QUEUED || i.status == Item.RUNNING) keep.add(i);
+        for (Item i : items) if (i.status != Item.FAILED && i.status != Item.CANCELED) keep.add(i);
         items.clear(); items.addAll(keep); save(); changed(true);
     }
     static synchronized boolean hasActive() {
