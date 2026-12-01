@@ -46,8 +46,23 @@ public class PlayAdapter extends RecyclerView.Adapter<PlayAdapter.VH> {
     }
 
     static void play(Context c, Item it) {
+        if (it.subs != null) { openText(c, it); return; }   // a subtitle file is text, not media
         c.startActivity(new Intent(c, PlayerActivity.class).putExtra("uri", it.uri).putExtra("title", it.title)
                 .putExtra("audio", it.audio).putExtra("image", it.image).putExtra("thumb", it.thumb));
+    }
+
+    /** Subtitles open in any text viewer the phone has, never in the media player. */
+    static void openText(Context c, Item it) {
+        try {
+            Uri u = Uri.parse(it.uri);
+            String type = c.getContentResolver().getType(u);
+            if (type == null) type = "text/plain";
+            Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, type)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            c.startActivity(Intent.createChooser(i, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) {
+            Toast.makeText(c, S.tr("لا يوجد تطبيق يعرض ملفات النص", "No app on the phone can show text files"), Toast.LENGTH_LONG).show();
+        }
     }
 
     @Override public void onBindViewHolder(VH h, int pos) {
@@ -55,10 +70,15 @@ public class PlayAdapter extends RecyclerView.Adapter<PlayAdapter.VH> {
         Context c = h.itemView.getContext();
         h.title.setText(it.title);
         Images.load(it.thumb, h.thumb);
-        String dur = it.duration > 0 ? (it.duration >= 3600 ? String.format("%d:%02d:%02d", it.duration / 3600, (it.duration % 3600) / 60, it.duration % 60) : String.format("%d:%02d", it.duration / 60, it.duration % 60)) : "";
+        boolean isSubs = it.subs != null;
+        String dur = !isSubs && it.duration > 0 ? (it.duration >= 3600 ? String.format("%d:%02d:%02d", it.duration / 3600, (it.duration % 3600) / 60, it.duration % 60) : String.format("%d:%02d", it.duration / 60, it.duration % 60)) : "";
         String sz = fmtSize(sizeOf(c, it));
         String sub = dur.isEmpty() ? sz : (sz.isEmpty() ? dur : dur + "  •  " + sz);
-        h.sub.setText((it.image ? S.tr("صورة", "Photo") + "  •  " : it.audio ? "MP3  •  " : "") + sub);
+        String kind = it.image ? S.tr("صورة", "Photo")
+                : isSubs ? S.tr("ترجمة", "Subtitle")
+                : it.audio ? (it.m4a ? S.tr("صوت", "Audio") : "MP3")
+                : S.tr("فيديو", "Video");
+        h.sub.setText((kind.isEmpty() ? "" : kind + "  •  ") + sub);
         h.itemView.setOnClickListener(v -> play(c, it));
         h.more.setOnClickListener(v -> {
             PopupMenu pm = new PopupMenu(c, v);
