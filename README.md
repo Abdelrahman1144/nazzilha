@@ -130,7 +130,7 @@ Files are saved under `Nazzilha/Video`, `Nazzilha/Audio`, `Nazzilha/Images` and 
 
 ## Install · التثبيت
 
-> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install 1.9. Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت 1.9. وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
+> Versions 1.1 and later are signed with a new key. If you have 1.0 installed, **uninstall it first**, then install the latest version (currently 1.16). Any version from 1.1 on installs straight over it. · الإصدارات 1.1 وما بعده موقّعة بمفتاح جديد. إذا كان 1.0 مثبتاً **فأزله أولاً** ثم ثبّت أحدث إصدار (حالياً 1.16). وأي إصدار من 1.1 وما بعده يُثبَّت فوقه مباشرة.
 
 1. Download `Nazzilha.apk` from the [latest release](https://github.com/Abdelrahman1144/nazzilha/releases/latest).
 2. Open it on the phone and allow "install from this source" when asked.
