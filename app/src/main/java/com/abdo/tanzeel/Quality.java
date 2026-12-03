@@ -785,13 +785,17 @@ final class Quality {
         try {
             Engine.ensure(c);
             Net.await(url, 6000);          // let the radio and Android's DNS settle on a cold start
+            // One hard ceiling for the whole analysis: every step below checks what is left of it
+            // before spending more, so a stuck client walk or a slow engine refresh cannot stall
+            // the sheet the way a chain of uncapped tries once could.
+            final long deadline = System.currentTimeMillis() + 60000;
             File dir = new File(c.getCacheDir(), "info");
             dir.mkdirs();
             String out = null;
             Throwable last = null;
             boolean yt = youtube(url);
             if (yt) {
-                try { out = raceYoutube(c, url, dir); } catch (Throwable t) { last = t; }
+                try { out = raceYoutube(c, url, dir, deadline); } catch (Throwable t) { last = t; }
             }
             int tries = yt ? 0 : 2;
             for (int attempt = 0; attempt < tries; attempt++) {
@@ -810,26 +814,28 @@ final class Quality {
                     Thread.sleep(1200);
                 }
             }
-            if (out == null && yt) {
+            if (out == null && yt && deadline - System.currentTimeMillis() > 30000) {
                 // every way refused: the extractor itself may simply be old (YouTube changes weekly),
-                // so refresh it once and ask again before falling back to the web helper
+                // so refresh it once and ask again before falling back to the web helper. Skipped when
+                // the budget is nearly gone: the refresh download would outlast the sheet.
                 try {
                     if ((Engine.dueForUpdate(c) || Engine.oldBase(c)) && Engine.idleExceptSelf()) {
                         Engine.update(c);
-                        out = raceYoutube(c, url, dir);
+                        if (deadline - System.currentTimeMillis() > 12000)
+                            out = raceYoutube(c, url, dir, deadline);
                     }
                 } catch (Throwable ignored) {}
             }
-            if (out == null && yt) {
+            if (out == null && yt && deadline - System.currentTimeMillis() > 10000) {
                 // every on-device way failed: the web helper is the last safety net
-                Cached net = webSave(c, url);
+                Cached net = webSave(c, url, deadline - System.currentTimeMillis());
                 if (net != null) {
                     synchronized (CACHE) { CACHE.put(url, net); }
                     return net;
                 }
             }
             if (out == null) throw last instanceof Exception ? (Exception) last : new Exception(last);
-            String json = completeYoutube(c, url, dir, out);
+            String json = completeYoutube(c, url, dir, out, deadline);
             if (json == null) throw new Exception(S.tr("لم يرجع المحرك بيانات عن هذا الرابط.", "The engine returned no data for this link."));
             Cached r = cachedFromJson(url, json);
             try {
@@ -857,70 +863,102 @@ final class Quality {
      * one refusal before trying the next. The way that worked last time goes first, and is remembered.
      * If both are refused, the remaining ways are tried one after another.
      */
-    private static String raceYoutube(final Context c, final String url, final File dir) throws Exception {
+    private static String raceYoutube(final Context c, final String url, final File dir, final long deadline) throws Exception {
         final android.content.SharedPreferences pr = c.getSharedPreferences("engine", Context.MODE_PRIVATE);
         int pref = pr.getInt("ytmode", 0);
-        // The two proof-token-free client sets race first; the older ways (0, 1, 4) are only fallbacks now.
-        java.util.ArrayList<Integer> order = new java.util.ArrayList<>();
-        if (pref == 3) { order.add(3); order.add(2); } else { order.add(2); order.add(3); }
-        order.add(0); order.add(1); order.add(4);
+        // The two proof-token-free client sets race first. Each ask is killed at 25 s so one stuck
+        // client walk cannot hold the sheet.
+        final int first = pref == 3 ? 3 : 2, second = pref == 3 ? 2 : 3;
         java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newFixedThreadPool(2);
-        Throwable last = null;
         try {
-            java.util.concurrent.ExecutorCompletionService<int[]> cs = new java.util.concurrent.ExecutorCompletionService<>(ex);
-            final java.util.concurrent.ConcurrentHashMap<Integer, String> outs = new java.util.concurrent.ConcurrentHashMap<>();
-            for (int i = 0; i < 2; i++) {
-                final int mode = order.get(i);
-                cs.submit(() -> {
-                    File d = new File(dir, "m" + mode);
-                    d.mkdirs();
-                    outs.put(mode, runInfo(c, url, d, mode));
-                    return new int[]{mode};
-                });
-            }
-            // The first full answer wins. A thin answer (only 360p, as YouTube sends when it wants a proof
-            // token) does not: the other way that is already running gets its chance, and then the rest.
-            String best = null;
-            int bestScore = -1, bestMode = -1;
-            for (int i = 0; i < 2; i++) {
-                try {
-                    int mode = cs.take().get()[0];
-                    String o = outs.get(mode);
-                    int sc = richness(o);
-                    if (sc >= 2) {
-                        pr.edit().putInt("ytmode", mode).apply();
-                        return o;
-                    }
-                    if (sc > bestScore) { best = o; bestScore = sc; bestMode = mode; }
-                } catch (java.util.concurrent.ExecutionException e) {
-                    last = e.getCause() == null ? e : e.getCause();
-                }
-            }
-            for (int i = 2; i < order.size(); i++) {
-                int mode = order.get(i);
-                try {
-                    File d = new File(dir, "m" + mode);
-                    d.mkdirs();
-                    String o = runInfo(c, url, d, mode);
-                    int sc = richness(o);
-                    if (sc >= 2) {
-                        pr.edit().putInt("ytmode", mode).apply();
-                        return o;
-                    }
-                    if (sc > bestScore) { best = o; bestScore = sc; bestMode = mode; }
-                } catch (Throwable t) {
-                    last = t;
-                    if (!botRefusal(t)) break;
-                }
-            }
-            if (best != null) {
-                pr.edit().putInt("ytmode", bestMode).apply();
-                return best;
-            }
+            Attempt a = racePair(c, url, dir, ex, first, second, 25000);
+            // A usable answer (anything beyond 360p) beats waiting on the older ways, which are almost
+            // always refused behind a proof token now. Only a thin (360p-only) answer or none at all
+            // earns one more, shorter try with two of the older modes, asked at the same moment.
+            if (a.score >= 1 && a.out != null) return finishRace(a, pr);
+            long left = deadline - System.currentTimeMillis();
+            if (left < (a.out != null ? 20000 : 25000)) return finishRace(a, pr);
+            Attempt b = racePair(c, url, dir, ex, 0, 4, a.out != null ? 15000 : 20000);
+            return finishRace(b.score > a.score ? b : a, pr);
         } finally {
             ex.shutdown();
         }
-        throw last instanceof Exception ? (Exception) last : new Exception(last);
+    }
+
+    /** The winner of a pair of asks, or the thinner answer, or why both failed. */
+    private static final class Attempt {
+        String out; int score = -1; int mode = -1; Throwable error;
+    }
+
+    private static String finishRace(Attempt best, android.content.SharedPreferences pr) throws Exception {
+        if (best.out != null) {
+            pr.edit().putInt("ytmode", best.mode).apply();
+            return best.out;
+        }
+        throw best.error instanceof Exception ? (Exception) best.error
+                : new Exception(best.error == null ? "no answer" : String.valueOf(best.error));
+    }
+
+    /**
+     * Asks two ways at the same moment; the first complete answer wins and the loser is stopped.
+     * A thin answer (only 360p, as YouTube sends when it wants a proof token) does not win outright:
+     * the other way that is already running gets its chance first.
+     */
+    private static Attempt racePair(final Context c, final String url, final File dir,
+                                    java.util.concurrent.ExecutorService ex, final int m1, final int m2, final long killMs) {
+        final Attempt r = new Attempt();
+        java.util.concurrent.ExecutorCompletionService<Integer> cs = new java.util.concurrent.ExecutorCompletionService<>(ex);
+        final java.util.concurrent.ConcurrentHashMap<Integer, String> outs = new java.util.concurrent.ConcurrentHashMap<>();
+        for (final int mode : new int[]{m1, m2}) {
+            cs.submit(() -> {
+                File d = new File(dir, "m" + mode);
+                d.mkdirs();
+                String o = runInfoTimed(c, url, d, mode, killMs);
+                outs.put(mode, o);
+                return mode;
+            });
+        }
+        String thinOut = null;
+        int thinScore = -1, thinMode = -1;
+        for (int i = 0; i < 2; i++) {
+            try {
+                int mode = cs.take().get();
+                String o = outs.get(mode);
+                int sc = richness(o);
+                if (sc >= 2) {
+                    r.out = o; r.score = sc; r.mode = mode;
+                    // the loser is still running: stop its process instead of paying for both
+                    int other = mode == m1 ? m2 : m1;
+                    try { YoutubeDL.getInstance().destroyProcessById("info_" + Integer.toHexString(url.hashCode()) + "_" + other); } catch (Throwable ignored) {}
+                    return r;
+                }
+                if (sc > thinScore) { thinOut = o; thinScore = sc; thinMode = mode; }
+            } catch (Throwable t) {
+                Throwable cause = t instanceof java.util.concurrent.ExecutionException ? t.getCause() : t;
+                r.error = cause == null ? t : cause;
+            }
+        }
+        r.out = thinOut; r.score = thinScore; r.mode = thinMode;
+        return r;
+    }
+
+    /**
+     * One extractor ask with a hard ceiling: past killMs the underlying process is destroyed, so a
+     * hung request or a long client walk ends instead of stalling the sheet.
+     */
+    private static String runInfoTimed(Context c, String url, File dir, int mode, long killMs) throws Exception {
+        final String id = "info_" + Integer.toHexString(url.hashCode()) + "_" + mode;
+        Thread kill = new Thread(() -> {
+            try { Thread.sleep(killMs); } catch (InterruptedException e) { return; }
+            try { YoutubeDL.getInstance().destroyProcessById(id); } catch (Throwable ignored) {}
+        }, "nazz-kill");
+        kill.setDaemon(true);
+        kill.start();
+        try {
+            return runInfo(c, url, dir, mode);
+        } finally {
+            kill.interrupt();
+        }
     }
 
     /**
@@ -974,7 +1012,7 @@ final class Quality {
      * clients that send audio streams, and the missing audio formats and captions are merged into the
      * saved answer.
      */
-    private static String completeYoutube(Context c, String url, File dir, String out) {
+    private static String completeYoutube(Context c, String url, File dir, String out, long deadline) {
         String json = firstJson(out);
         if (json == null || !youtube(url)) return json;
         try {
@@ -992,9 +1030,10 @@ final class Quality {
                 if (k.next().endsWith("-orig")) { hasCaps = true; break; }
             }
             if (hasAudio && hasCaps) return json;
+            if (deadline - System.currentTimeMillis() <= 15000) return json;  // out of budget: the sheet opens with what the first answer has rather than stalling
             File d = new File(dir, "ma");
             d.mkdirs();
-            String top = firstJson(runInfo(c, url, d, 3));
+            String top = firstJson(runInfoTimed(c, url, d, 3, 20000));
             if (top == null) return json;
             org.json.JSONObject a = new org.json.JSONObject(top);
             if (!hasAudio && fs != null) {
@@ -1043,13 +1082,13 @@ final class Quality {
      * page with the link, and its ready file links are offered instead. Best effort: the helper page can
      * change, slow down or refuse, and then this simply returns null and the original error is shown.
      */
-    private static Cached webSave(Context c, String url) {
+    private static Cached webSave(Context c, String url, long budgetMs) {
         try {
             final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
             final WebSave.Result[] holder = new WebSave.Result[1];
             new Handler(Looper.getMainLooper()).post(() ->
                     WebSave.fetch(c.getApplicationContext(), url, r -> { holder[0] = r; latch.countDown(); }));
-            if (!latch.await(50, java.util.concurrent.TimeUnit.SECONDS)) return null;
+            if (!latch.await(Math.min(50000, Math.max(5000, budgetMs - 3000)), java.util.concurrent.TimeUnit.MILLISECONDS)) return null;
             WebSave.Result r = holder[0];
             if (r == null || r.links.isEmpty()) return null;
             Cached cached = new Cached();
@@ -1101,7 +1140,7 @@ final class Quality {
                 try {
                     File d = new File(dir, "r" + m);
                     d.mkdirs();
-                    String json = completeYoutube(c, url, dir, runInfo(c, url, d, m));
+                    String json = completeYoutube(c, url, dir, runInfoTimed(c, url, d, m, 30000), System.currentTimeMillis() + 45000);
                     if (json == null) continue;
                     File jf = new File(dir, "i" + Integer.toHexString(url.hashCode()) + ".json");
                     java.io.FileWriter w = new java.io.FileWriter(jf);
