@@ -811,6 +811,16 @@ final class Quality {
                 }
             }
             if (out == null && yt) {
+                // every way refused: the extractor itself may simply be old (YouTube changes weekly),
+                // so refresh it once and ask again before falling back to the web helper
+                try {
+                    if ((Engine.dueForUpdate(c) || Engine.oldBase(c)) && Engine.idleExceptSelf()) {
+                        Engine.update(c);
+                        out = raceYoutube(c, url, dir);
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (out == null && yt) {
                 // every on-device way failed: the web helper is the last safety net
                 Cached net = webSave(c, url);
                 if (net != null) {
@@ -850,11 +860,10 @@ final class Quality {
     private static String raceYoutube(final Context c, final String url, final File dir) throws Exception {
         final android.content.SharedPreferences pr = c.getSharedPreferences("engine", Context.MODE_PRIVATE);
         int pref = pr.getInt("ytmode", 0);
-        int[] all = {0, 2, 1, 3, 4};
+        // The two proof-token-free client sets race first; the older ways (0, 1, 4) are only fallbacks now.
         java.util.ArrayList<Integer> order = new java.util.ArrayList<>();
-        order.add(pref);
-        if (pref != 2) order.add(2); else order.add(0);
-        for (int m : all) if (!order.contains(m)) order.add(m);
+        if (pref == 3) { order.add(3); order.add(2); } else { order.add(2); order.add(3); }
+        order.add(0); order.add(1); order.add(4);
         java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newFixedThreadPool(2);
         Throwable last = null;
         try {
@@ -945,9 +954,11 @@ final class Quality {
             if (youtube(url)) r.addOption("--extractor-args", "youtube:player_skip=webpage,configs");
         } else if (youtube(url)) {
             // YouTube asks most clients for a proof token now, and without it returns only 360p or links that
-            // refuse to download. These client sets answer without that token.
-            if (mode == 2) r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,android_vr,tv_embedded,web_embedded,android_music");
-            else if (mode == 3) r.addOption("--extractor-args", "youtube:player_client=android_vr,android_sdkless,android_music");
+            // refuse to download. These client sets answer without that token. The rich android clients go
+            // first: the tv answer is often video-only (no audio streams, no captions, sometimes SABR links
+            // that send no bytes), which used to cost a whole second analysis and broke audio downloads.
+            if (mode == 2) r.addOption("--extractor-args", "youtube:player_client=android_vr,android_sdkless,web_embedded,tv_downgraded,tv,tv_embedded,android_music");
+            else if (mode == 3) r.addOption("--extractor-args", "youtube:player_client=android_vr,android_sdkless,web_embedded,android_music");
             else if (mode == 4) cookies = false;  // saved cookies can be what gets flagged: try with none
         }
         r.addOption("-J");                       // one extraction, printed as json
@@ -1069,6 +1080,19 @@ final class Quality {
      */
     static String reextract(Context c, String url) {
         if (!youtube(url)) return null;
+        String out = reextractOnce(c, url);
+        if (out != null) return out;
+        // Nothing worked: the extractor itself may be old, so refresh it once and try again.
+        try {
+            if ((Engine.dueForUpdate(c) || Engine.oldBase(c)) && Engine.idleExceptSelf()) {
+                Engine.update(c);
+                return reextractOnce(c, url);
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static String reextractOnce(Context c, String url) {
         try {
             Engine.ensure(c);
             File dir = new File(c.getCacheDir(), "info");

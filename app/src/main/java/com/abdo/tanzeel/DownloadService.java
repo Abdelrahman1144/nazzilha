@@ -229,7 +229,7 @@ public class DownloadService extends Service {
             r.addOption("--load-info-json", it.infoJson);
         } else if (Quality.youtube(it.url)) {
             // Fresh analysis at download time: ask the clients that do not need a proof token.
-            r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,android_vr,tv_embedded,web_embedded,android_music");
+            r.addOption("--extractor-args", "youtube:player_client=android_vr,android_sdkless,web_embedded,tv_downgraded,tv,tv_embedded,android_music");
         }
         // Fetch split streams in parallel, and open several connections for a single stream: on a phone
         // the round-trip time, not the bandwidth, is what makes a download feel slow.
@@ -308,7 +308,7 @@ public class DownloadService extends Service {
         Cookies.apply(this, r, dir);
         boolean known = it.infoJson != null && new File(it.infoJson).exists();
         if (known) r.addOption("--load-info-json", it.infoJson);
-        else if (Quality.youtube(it.url)) r.addOption("--extractor-args", "youtube:player_client=tv,android_sdkless,android_vr,tv_embedded,web_embedded,android_music");
+        else if (Quality.youtube(it.url)) r.addOption("--extractor-args", "youtube:player_client=android_vr,android_sdkless,web_embedded,tv_downgraded,tv,tv_embedded,android_music");
         r.addOption(it.subsAuto ? "--write-auto-subs" : "--write-subs");
         r.addOption("--sub-langs", it.subs);
         r.addOption("--sub-format", "vtt/srv3/srv2/srv1/best");

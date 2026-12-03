@@ -38,6 +38,9 @@ public class Engine {
     static void endWork() { WORK.decrementAndGet(); }
     static boolean busy() { return WORK.get() > 0; }
 
+    /** Nothing runs but the caller: replacing the engine files is safe only then. */
+    static boolean idleExceptSelf() { return WORK.get() <= 1; }
+
     /** Updates yt-dlp. Returns status text. */
     public static synchronized String update(Context c) throws Exception {
         ensure(c);
@@ -51,6 +54,34 @@ public class Engine {
     public static boolean dueForUpdate(Context c) {
         SharedPreferences p = c.getSharedPreferences("engine", Context.MODE_PRIVATE);
         return System.currentTimeMillis() - p.getLong("last_update", 0) > 3L * 24 * 3600 * 1000;
+    }
+
+    /** The extractor version the app runs now, e.g. "2025.11.12". */
+    public static String version(Context c) {
+        try {
+            ensure(c);
+            String v = YoutubeDL.getInstance().versionName(c.getApplicationContext());
+            return v == null ? "?" : v;
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    /**
+     * True when this phone never refreshed the engine and the bundled one is old (over ~45 days).
+     * YouTube changes weekly, so an old bundled engine is the first thing to fix, not the last.
+     */
+    public static boolean oldBase(Context c) {
+        SharedPreferences p = c.getSharedPreferences("engine", Context.MODE_PRIVATE);
+        if (p.getLong("last_update", 0) != 0) return false;
+        try {
+            java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy.MM.dd", java.util.Locale.US);
+            f.setLenient(false);
+            long t = f.parse(version(c)).getTime();
+            return System.currentTimeMillis() - t > 45L * 24 * 3600 * 1000;
+        } catch (Throwable t) {
+            return true;   // an unreadable version is treated as old
+        }
     }
 
     public static String friendly(Throwable t) {

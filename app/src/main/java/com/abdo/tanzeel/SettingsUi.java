@@ -68,6 +68,19 @@ public class SettingsUi {
             ver = pi.versionName + " (" + pi.getLongVersionCode() + ")";
         } catch (Throwable ignored) {}
         choice(c, S.tr("نزّلها", "Nazzilha"), ver, () -> {});
+        choice(c, S.tr("المحرك", "Engine"), Engine.version(a), () -> {
+            Toast.makeText(a, S.tr("جاري تحديث المحرك…", "Updating the engine…"), Toast.LENGTH_SHORT).show();
+            new Thread(() -> {
+                String r;
+                try { r = Engine.update(a); } catch (Throwable t) { r = null; }
+                final String res = r;
+                a.runOnUiThread(() -> {
+                    Toast.makeText(a, res == null ? S.tr("تعذّر التحديث الآن، أعد المحاولة بعد قليل", "Could not update now, try again in a little while")
+                            : S.tr("المحرك الآن: ", "Engine now: ") + res, Toast.LENGTH_LONG).show();
+                    build();
+                });
+            }).start();
+        });
         TextView note = new TextView(a);
         note.setText(S.tr("المحرك يتحدّث تلقائياً كل مرة تفتح التطبيق. حمّل فقط ما هو لك أو مسموح لك.", "The engine updates itself every time you open the app. Download only content that is yours or permitted."));
         note.setTextColor(a.getColor(R.color.text2)); note.setTextSize(13);

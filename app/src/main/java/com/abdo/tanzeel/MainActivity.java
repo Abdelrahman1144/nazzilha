@@ -476,10 +476,11 @@ public class MainActivity extends BaseActivity {
     private void updateEngine(boolean unused) {
         new Thread(() -> {
             try {
-                Thread.sleep(45000);
+                boolean oldBase = Engine.oldBase(this);   // a bundled engine this old updates early, not after 45s
+                Thread.sleep(oldBase ? 8000 : 45000);
                 for (int i = 0; i < 6 && Engine.busy(); i++) Thread.sleep(30000);
                 if (Engine.busy()) return;                       // still busy: next app open
-                if (!Engine.dueForUpdate(this)) return;
+                if (!oldBase && !Engine.dueForUpdate(this)) return;
                 Engine.update(this);
             } catch (Throwable ignored) { }
         }).start();
